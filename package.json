@@ -1,0 +1,41 @@
+{
+  "name": "home-voice-control-desktop",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.cjs",
+  "scripts": {
+    "test": "npm run build && node test.mjs",
+    "build": "tsc && vite build --base=./",
+    "start": "npm run build && electron .",
+    "test:electron": "npm run build && electron . --smoke",
+    "package": "npm run build && electron-builder",
+    "dev": "node dev.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-icons": "^5.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "build": {
+    "appId": "hu.homevoice.desktop",
+    "productName": "Hangvezérlés",
+    "directories": {
+      "output": "release"
+    }
+  }
+}
