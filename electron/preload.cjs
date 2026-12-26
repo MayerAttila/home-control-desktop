@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("desktop", {
+  media: (action, ip) => ipcRenderer.invoke("media", action, ip),
   tv: (action, ip, mac) => ipcRenderer.invoke("tv", action, ip, mac),
   quit: () => ipcRenderer.send("quit"),
   state: (value) => ipcRenderer.send("state", value),

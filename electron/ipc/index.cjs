@@ -1,5 +1,15 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
+  const media = require("../media/index.cjs")(wc, test);
+  ipcMain.handle("media", (event, action, ip) => {
+    if (
+      event.sender !== wc ||
+      event.senderFrame !== wc.mainFrame ||
+      wc.getURL() !== url
+    )
+      throw new Error("Invalid sender");
+    return media(action, ip);
+  });
   ipcMain.handle("tv", (event, action, ip, mac) => {
     if (
       event.sender !== wc ||

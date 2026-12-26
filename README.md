@@ -46,3 +46,11 @@ A fejlesztői profil külön tárolja a beállításokat. Leállítás a Kilép�
 Kapcsold be a TV-t ugyanazon az otthoni hálózaton. A TV távirányító fül megnyitásakor a kliens SSDP és mDNS (AirPlay, Google Cast) segítségével keres LG tévéket. Válassz a listából, majd engedélyezd a hozzáférést a TV-n. Az Újrakeresés megismétli a keresést. Ha üres a lista, ellenőrizd a helyi hálózati hozzáférést és a TV mobilvezérlési beállításait.
 
 A párosítás a 3001-es titkosított porton történik. A program helyi profilonként menti a TV adatait, az első tanúsítványt és a párosítási kulcsot. A mentett eszközök kikapcsolva is láthatók. Ha a TV megadja a MAC-címét, a Bekapcsolás gomb Wake-on-LAN csomagot küld. A hálózati ébresztést a TV-n is engedélyezni kell. Az elküldés nem igazolja a bekapcsolást.
+
+## Média és képernyőtükrözés
+
+A TV távirányító fülön válassz és párosíts egy LG tévét. A Média fülön a fájlválasztó jóváhagyásával azonnal elindul a megosztás. A TV böngészője nyitja meg a helyi lejátszót. Ha az automatikus lejátszás tiltott, a távirányítóval indítsd el a fájlt. A böngészőnek támogatnia kell az eredeti formátumot és kodeket, nincs átkódolás.
+
+Csak megbízható otthoni hálózaton használd. A kliens egy véletlen útvonalú, titkosítatlan HTTP-címen, a kiválasztott TV IP-címére korlátozva szolgálja ki a fájlt. A PC tűzfala akadályozhatja a letöltést. Az ablak elrejtésekor a megosztás folytatódik. A Leállítás gomb, a kliens újratöltése, a kilépés vagy a négyórás időkorlát lezárja a kapcsolatot. A TV már betöltött tartalma ettől még látható maradhat.
+
+A teljes képernyő és a hang tükrözéséhez Windows alatt a Média fülön nyisd meg a kijelzőválasztót, vagy nyomd meg a Win + K billentyűket. A célkijelzőt a Windows paneljén kell kiválasztani. A gépnek és a tévének támogatnia kell a vezeték nélküli kijelző funkciót. A Tükrözés leállítása gomb közvetlenül lekapcsolja az egyetlen aktív Miracast-kijelzőt, ha marad másik aktív kijelző. Több vezeték nélküli kijelző vagy sikertelen leválasztás esetén használd a Win + K panelt.

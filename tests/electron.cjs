@@ -31,5 +31,22 @@ module.exports = async function smoke(win, show, stop) {
       "document.querySelector('#tv-list').options[1].text.includes('Teszt TV')",
     ),
   );
+  await run("document.querySelectorAll('nav button')[2].click()");
+  check(await run("document.body.innerText.includes('Médiafájl küldése')"));
+  check.equal((await run("window.desktop.media('status')")).active, false);
+  await run("document.querySelector('#disconnect-screen').click()");
+  for (
+    let i = 0;
+    i < 20 &&
+    !(await run(
+      "document.body.innerText.includes('A képernyőtükrözés leállt.')",
+    ));
+    i++
+  )
+    await new Promise((r) => setTimeout(r, 50));
+  check(
+    await run("document.body.innerText.includes('A képernyőtükrözés leállt.')"),
+  );
+  check.equal((await run("window.desktop.media('status')")).active, false);
   console.log("Electron OK");
 };

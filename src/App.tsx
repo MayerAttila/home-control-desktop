@@ -1,3 +1,5 @@
+import { Media } from "./features/media/Media";
+import { useTelevision } from "./features/television/useTelevision";
 import { useState } from "react";
 import { FiPower } from "react-icons/fi";
 import { desktop as api } from "./services/desktop";
@@ -7,7 +9,8 @@ import { MicrophonePanel } from "./features/microphone/MicrophonePanel";
 import { useMicrophone } from "./features/microphone/useMicrophone";
 import { Tabs } from "./components/ui/Tabs";
 export default function App() {
-  const [tv, setTv] = useState(false);
+  const [tab, setTab] = useState(0);
+  const remote = useTelevision({ visible: tab === 1 });
   const microphone = useMicrophone();
   const { active, stop } = microphone;
   return (
@@ -21,16 +24,19 @@ export default function App() {
         </strong>
       </header>
       <Tabs
-        labels={["Mikrofon", "TV távirányító"]}
-        index={Number(tv)}
-        onChange={(i) => setTv(i === 1)}
+        labels={["Mikrofon", "TV távirányító", "Média"]}
+        index={tab}
+        onChange={setTab}
       />
-      <div hidden={tv}>
+      <div hidden={tab !== 0}>
         <RoomField />
         <MicrophonePanel {...microphone} />
       </div>
-      <div hidden={!tv}>
-        <Tv visible={tv} />
+      <div hidden={tab !== 1}>
+        <Tv remote={remote} />
+      </div>
+      <div hidden={tab !== 2}>
+        <Media selected={remote.selected} openTv={() => setTab(1)} />
       </div>
       <button
         className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl p-3 font-semibold [&_svg]:size-5 text-slate-300 hover:bg-slate-800"

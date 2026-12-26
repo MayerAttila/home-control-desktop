@@ -34,7 +34,14 @@ function broadcast(ip, interfaces = os.networkInterfaces()) {
   return "255.255.255.255";
 }
 let busy = false;
-module.exports = async function control(dir, action, ip, mac, Client = LG) {
+module.exports = async function control(
+  dir,
+  action,
+  ip,
+  mac,
+  Client = LG,
+  mediaUrl,
+) {
   if (action === "discover")
     return { devices: await require("./discovery.cjs").discover() };
   if (busy) return { error: "Várd meg az előző parancs végét." };
@@ -68,9 +75,15 @@ module.exports = async function control(dir, action, ip, mac, Client = LG) {
         message: "Ébresztőcsomag elküldve. A bekapcsolást a TV-n ellenőrizd.",
       };
     }
-    if (typeof action !== "string" || !Object.hasOwn(actions, action))
+    const media = action === "openMedia" && !!mediaUrl;
+    if (
+      !media &&
+      (typeof action !== "string" || !Object.hasOwn(actions, action))
+    )
       return { error: "Ismeretlen művelet." };
-    const [uri, message, data = {}] = actions[action];
+    const [uri, message, data = {}] = media
+      ? ["system.launcher/open", "Lejátszó megnyitva.", { target: mediaUrl }]
+      : actions[action];
     tv = new Client({
       host: ip,
       secure: true,

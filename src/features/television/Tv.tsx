@@ -15,7 +15,11 @@ const controls = [
   ["mute", "Némítás", FiVolumeX],
   ["sound", "Hang vissza", FiVolume2],
 ] as const;
-export default function Tv({ visible }: { visible: boolean }) {
+export default function Tv({
+  remote,
+}: {
+  remote: ReturnType<typeof useTelevision>;
+}) {
   const {
     found,
     devices,
@@ -26,7 +30,7 @@ export default function Tv({ visible }: { visible: boolean }) {
     refresh,
     send,
     setId,
-  } = useTelevision({ visible });
+  } = remote;
   return (
     <section className="mt-5">
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
