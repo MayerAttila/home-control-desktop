@@ -44,7 +44,7 @@ function launch() {
 }
 server.watcher.on("all", (event, file) => {
   if (
-    !["main.cjs", "preload.cjs"].some(
+    !["main.cjs", "preload.cjs", "tv.cjs", "discovery.cjs"].some(
       (name) => path.resolve(name) === path.resolve(file),
     )
   )
@@ -63,4 +63,3 @@ for (const signal of ["SIGINT", "SIGTERM"])
     if (child.connected) child.send("quit");
   });
 launch();
-

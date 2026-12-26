@@ -91,7 +91,7 @@ else {
     .then(async () => {
       win = new BrowserWindow({
         width: 490,
-        height: 620,
+        height: 735,
         minWidth: 420,
         minHeight: 580,
         autoHideMenuBar: true,
@@ -120,6 +120,19 @@ else {
           win.hide();
         }
       });
+      ipcMain.handle("tv", (event, action, ip, mac) => {
+        if (
+          event.sender !== wc ||
+          event.senderFrame !== wc.mainFrame ||
+          wc.getURL() !== url
+        )
+          throw new Error("Invalid sender");
+        if (test && action === "discover")
+          return {
+            devices: [{ ip: "192.168.1.50", id: "demo", name: "Teszt TV" }],
+          };
+        return require("./tv.cjs")(app.getPath("userData"), action, ip, mac);
+      });
       ipcMain.on("quit", (e) => {
         if (e.sender === wc) app.quit();
       });
@@ -141,10 +154,10 @@ else {
         const check = require("node:assert/strict");
         const active = () =>
           run(
-            "document.querySelector('button').innerText.includes('leállítása')",
+            "document.querySelector('#mic').innerText.includes('leállítása')",
           );
         check.equal(await active(), false);
-        await run("document.querySelector('button').click()");
+        await run("document.querySelector('#mic').click()");
         for (let i = 0; i < 50 && !(await active()); i++)
           await new Promise((r) => setTimeout(r, 100));
         check.equal(await active(), true);
@@ -155,6 +168,23 @@ else {
         stop();
         await new Promise((r) => setTimeout(r, 300));
         check(!(await active()));
+        await run("document.querySelectorAll('nav button')[1].click()");
+        check(await run("document.body.innerText.includes('LG webOS')"));
+        check((await run("window.desktop.tv('pair','invalid','')")).error);
+        for (
+          let i = 0;
+          i < 30 &&
+          !(await run(
+            "document.querySelector('#tv-list')?.options.length===2",
+          ));
+          i++
+        )
+          await new Promise((r) => setTimeout(r, 50));
+        check(
+          await run(
+            "document.querySelector('#tv-list').options[1].text.includes('Teszt TV')",
+          ),
+        );
         console.log("Electron OK");
         app.quit();
       }
@@ -164,4 +194,3 @@ else {
       app.exit(1);
     });
 }
-

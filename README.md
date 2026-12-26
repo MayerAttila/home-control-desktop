@@ -21,3 +21,10 @@ A Tailwind osztályokat a JSX-ben szerkeszd. Mentéskor a nézet automatikusan f
 A TSX teljes újratöltése leállítja a mikrofont. A main.cjs és preload.cjs módosítása újraindítja az Electront.
 A fejlesztői profil külön tárolja a beállításokat. Leállítás a Kilépés gombbal vagy Ctrl+C-vel.
 
+
+## LG webOS távirányító
+
+Kapcsold be a TV-t ugyanazon az otthoni hálózaton. A TV távirányító fül megnyitásakor a kliens SSDP és mDNS (AirPlay, Google Cast) segítségével keres LG tévéket. Válassz a listából, majd engedélyezd a hozzáférést a TV-n. Az Újrakeresés megismétli a keresést. Ha üres a lista, ellenőrizd a helyi hálózati hozzáférést és a TV mobilvezérlési beállításait.
+
+A párosítás a 3001-es titkosított porton történik. A program helyi profilonként menti a TV adatait, az első tanúsítványt és a párosítási kulcsot. A mentett eszközök kikapcsolva is láthatók. Ha a TV megadja a MAC-címét, a Bekapcsolás gomb Wake-on-LAN csomagot küld. A hálózati ébresztést a TV-n is engedélyezni kell. Az elküldés nem igazolja a bekapcsolást.
+

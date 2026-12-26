@@ -3,3 +3,77 @@ import { level } from "./microphone.ts";
 assert.equal(level(Float32Array.of(0, 0)), 0);
 assert.equal(level(Float32Array.of(-0.1, 0.1)), 30);
 assert.equal(level(Float32Array.of(1)), 100);
+
+import control from "./tv.cjs";
+import { EventEmitter } from "node:events";
+const calls = [];
+class FakeTV extends EventEmitter {
+  constructor() {
+    super();
+    queueMicrotask(() => this.emit("connect"));
+  }
+  async request(uri, data) {
+    if (uri.endsWith("connectionmanager/getinfo"))
+      return { wifiInfo: { macAddress: "AA:BB:CC:DD:EE:FF" } };
+    calls.push([uri, data]);
+  }
+  async disconnect() {}
+  static async wake(mac) {
+    calls.push(mac);
+  }
+}
+const send = (action, ip = "192.168.1.50", mac = "") =>
+  control(".", action, ip, mac, FakeTV);
+assert.ok((await send("pair", "8.8.8.8")).error);
+assert.ok((await send("wake")).error);
+assert.ok((await send("unknown")).error);
+for (const action of ["pair", "up", "down", "mute", "sound", "off"])
+  assert.ok((await send(action)).message);
+assert.ok((await send("wake", undefined, "AA-BB-CC-DD-EE-FF")).message);
+assert.deepEqual(calls, [
+  ["ssap://audio/getVolume", {}],
+  ["ssap://audio/volumeUp", {}],
+  ["ssap://audio/volumeDown", {}],
+  ["ssap://audio/setMute", { mute: true }],
+  ["ssap://audio/setMute", { mute: false }],
+  ["ssap://system/turnOff", {}],
+  "AA:BB:CC:DD:EE:FF",
+]);
+
+import discovery from "./discovery.cjs";
+const packet =
+  "HTTP/1.1 200 OK\r\nST: urn:lge-com:service:webos-second-screen:1\r\nUSN: uuid:demo-1234::test\r\nLOCATION: http://192.168.1.50:1234/device.xml\r\n";
+assert.equal(discovery.parse(packet, "192.168.1.50").id, "uuid:demo-1234");
+assert.equal(discovery.parse(packet, "192.168.1.51").location, undefined);
+assert.equal(discovery.parse(packet, "8.8.8.8"), undefined);
+assert.equal(
+  discovery.parse(packet.replace("webos", "other"), "192.168.1.50"),
+  undefined,
+);
+assert.equal((await send("pair")).mac, "AA:BB:CC:DD:EE:FF");
+
+import dns from "dns-packet";
+const airplay = (name) =>
+  dns.encode({
+    type: "response",
+    answers: [
+      {
+        type: "PTR",
+        name: "_airplay._tcp.local",
+        data: name + "._airplay._tcp.local",
+        ttl: 120,
+      },
+    ],
+  });
+assert.equal(
+  discovery.parseMdns(airplay("[LG] webOS TV"), "192.168.1.50").name,
+  "[LG] webOS TV",
+);
+assert.equal(
+  discovery.parseMdns(airplay("Speaker"), "192.168.1.50"),
+  undefined,
+);
+assert.equal(
+  discovery.parseMdns(Buffer.from("invalid"), "192.168.1.50"),
+  undefined,
+);
