@@ -9,6 +9,30 @@ const actions = {
   sound: ["audio/setMute", "Hang visszakapcsolva.", { mute: false }],
   off: ["system/turnOff", "Kikapcsolás elfogadva."],
 };
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const valid = (mac) =>
+  typeof mac === "string" &&
+  /^([a-f0-9]{2}:){5}[a-f0-9]{2}$/i.test(mac) &&
+  mac !== "00:00:00:00:00:00" &&
+  !(parseInt(mac.slice(0, 2), 16) & 1);
+function broadcast(ip, interfaces = os.networkInterfaces()) {
+  const parts = ip.split(".").map(Number);
+  for (const nic of Object.values(interfaces).flat()) {
+    if (
+      nic.internal ||
+      nic.family !== "IPv4" ||
+      nic.netmask === "255.255.255.255" ||
+      nic.netmask === "255.255.255.254"
+    )
+      continue;
+    const mask = nic.netmask.split(".").map(Number),
+      addr = nic.address.split(".").map(Number);
+    if (parts.every((v, i) => (v & mask[i]) === (addr[i] & mask[i])))
+      return parts.map((v, i) => v | (255 - mask[i])).join(".");
+  }
+  return "255.255.255.255";
+}
 let busy = false;
 module.exports = async function control(dir, action, ip, mac, Client = LG) {
   if (action === "discover")
@@ -20,16 +44,26 @@ module.exports = async function control(dir, action, ip, mac, Client = LG) {
     !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
   )
     return { error: "Add meg a TV helyi IPv4-címét." };
+  const cache = path.join(dir, "lg-" + ip + ".wake.json");
   busy = true;
   let tv, timer;
   try {
     if (action === "wake") {
-      if (
-        typeof mac !== "string" ||
-        !/^([\da-f]{2}[:-]){5}[\da-f]{2}$/i.test(mac)
-      )
-        return { error: "Az ébresztéshez add meg a TV MAC-címét." };
-      await Client.wake(mac.replaceAll("-", ":"));
+      let saved = [];
+      try {
+        const parsed = JSON.parse(await fs.readFile(cache, "utf8"));
+        if (Array.isArray(parsed)) saved = parsed.filter(valid).slice(0, 2);
+      } catch {}
+      const addresses = saved.length
+        ? saved
+        : [typeof mac === "string" ? mac.replaceAll("-", ":") : ""].filter(
+            valid,
+          );
+      if (!addresses.length)
+        return {
+          error: "Bekapcsolt tévénél kattints a Kapcsolat ellenőrzése gombra.",
+        };
+      await Client.wake(addresses, { address: broadcast(ip) });
       return {
         message: "Ébresztőcsomag elküldve. A bekapcsolást a TV-n ellenőrizd.",
       };
@@ -74,6 +108,13 @@ module.exports = async function control(dir, action, ip, mac, Client = LG) {
         adapters.find((a) => a.ipAddress === ip) ||
         adapters.find((a) => a.state === "connected") ||
         adapters[0];
+      const addresses = [
+        ...new Set(
+          adapters.map((a) => a.macAddress.replaceAll("-", ":")).filter(valid),
+        ),
+      ];
+      if (addresses.length)
+        await fs.writeFile(cache, JSON.stringify(addresses), { mode: 0o600 });
       return { message, mac: adapter?.macAddress };
     }
     return { message };
@@ -92,3 +133,5 @@ module.exports = async function control(dir, action, ip, mac, Client = LG) {
     busy = false;
   }
 };
+
+module.exports.broadcast = broadcast;

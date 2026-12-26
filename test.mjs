@@ -6,6 +6,10 @@ assert.equal(level(Float32Array.of(1)), 100);
 
 import control from "./tv.cjs";
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const dir = mkdtempSync(join(tmpdir(), "lg-test-"));
 const calls = [];
 class FakeTV extends EventEmitter {
   constructor() {
@@ -14,7 +18,10 @@ class FakeTV extends EventEmitter {
   }
   async request(uri, data) {
     if (uri.endsWith("connectionmanager/getinfo"))
-      return { wifiInfo: { macAddress: "AA:BB:CC:DD:EE:FF" } };
+      return {
+        wiredInfo: { macAddress: "10:22:33:44:55:66" },
+        wifiInfo: { macAddress: "AA:BB:CC:DD:EE:FF" },
+      };
     calls.push([uri, data]);
   }
   async disconnect() {}
@@ -23,7 +30,7 @@ class FakeTV extends EventEmitter {
   }
 }
 const send = (action, ip = "192.168.1.50", mac = "") =>
-  control(".", action, ip, mac, FakeTV);
+  control(dir, action, ip, mac, FakeTV);
 assert.ok((await send("pair", "8.8.8.8")).error);
 assert.ok((await send("wake")).error);
 assert.ok((await send("unknown")).error);
@@ -37,7 +44,7 @@ assert.deepEqual(calls, [
   ["ssap://audio/setMute", { mute: true }],
   ["ssap://audio/setMute", { mute: false }],
   ["ssap://system/turnOff", {}],
-  "AA:BB:CC:DD:EE:FF",
+  ["10:22:33:44:55:66", "AA:BB:CC:DD:EE:FF"],
 ]);
 
 import discovery from "./discovery.cjs";
@@ -50,7 +57,7 @@ assert.equal(
   discovery.parse(packet.replace("webos", "other"), "192.168.1.50"),
   undefined,
 );
-assert.equal((await send("pair")).mac, "AA:BB:CC:DD:EE:FF");
+assert.equal((await send("pair")).mac, "10:22:33:44:55:66");
 
 import dns from "dns-packet";
 const airplay = (name) =>
@@ -77,3 +84,11 @@ assert.equal(
   discovery.parseMdns(Buffer.from("invalid"), "192.168.1.50"),
   undefined,
 );
+
+assert.equal(
+  control.broadcast("192.168.1.50", {
+    lan: [{ family: "IPv4", address: "192.168.1.2", netmask: "255.255.255.0" }],
+  }),
+  "192.168.1.255",
+);
+rmSync(dir, { recursive: true });

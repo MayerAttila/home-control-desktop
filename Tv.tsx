@@ -56,14 +56,16 @@ export default function Tv({ visible }: { visible: boolean }) {
   const devices = found
     .map((d) => ({
       ...d,
-      mac: saved.find((s) => s.id === d.id || s.id === d.ip)?.mac,
+      mac: saved.find((s) => s.id === d.id || s.ip === d.ip)?.mac,
     }))
     .concat(
       saved
-        .filter((s) => !found.some((d) => s.id === d.id || s.id === d.ip))
+        .filter((s) => !found.some((d) => s.id === d.id || s.ip === d.ip))
         .map((s) => ({ ...s, mac: s.mac })),
     );
-  const selected = devices.find((d) => d.id === id);
+  const selected =
+    devices.find((d) => d.id === id) ||
+    devices.find((d) => d.ip === saved.find((s) => s.id === id)?.ip);
   async function refresh() {
     if (scanning || busy) return;
     setScanning(true);
@@ -98,6 +100,7 @@ export default function Tv({ visible }: { visible: boolean }) {
         ];
         setSaved(next);
         localStorage.lgDevices = JSON.stringify(next);
+        setId(device.id);
         localStorage.lgSelected = device.id;
       }
     } catch {
