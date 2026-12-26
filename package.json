@@ -2,14 +2,14 @@
   "name": "home-voice-control-desktop",
   "version": "1.0.0",
   "description": "",
-  "main": "main.cjs",
+  "main": "electron/main.cjs",
   "scripts": {
-    "test": "npm run build && node test.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
     "build": "tsc && vite build --base=./",
     "start": "npm run build && electron .",
     "test:electron": "npm run build && electron . --smoke",
     "package": "npm run build && electron-builder",
-    "dev": "node dev.mjs"
+    "dev": "node scripts/dev.mjs"
   },
   "keywords": [],
   "author": "",
@@ -38,6 +38,11 @@
     "productName": "Hangvezérlés",
     "directories": {
       "output": "release"
-    }
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ]
   }
 }

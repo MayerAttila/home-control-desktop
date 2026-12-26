@@ -1,10 +1,5 @@
 import assert from "node:assert/strict";
-import { level } from "./microphone.ts";
-assert.equal(level(Float32Array.of(0, 0)), 0);
-assert.equal(level(Float32Array.of(-0.1, 0.1)), 30);
-assert.equal(level(Float32Array.of(1)), 100);
-
-import control from "./tv.cjs";
+import control from "../electron/television/tv.cjs";
 import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -47,7 +42,7 @@ assert.deepEqual(calls, [
   ["10:22:33:44:55:66", "AA:BB:CC:DD:EE:FF"],
 ]);
 
-import discovery from "./discovery.cjs";
+import discovery from "../electron/television/discovery.cjs";
 const packet =
   "HTTP/1.1 200 OK\r\nST: urn:lge-com:service:webos-second-screen:1\r\nUSN: uuid:demo-1234::test\r\nLOCATION: http://192.168.1.50:1234/device.xml\r\n";
 assert.equal(discovery.parse(packet, "192.168.1.50").id, "uuid:demo-1234");

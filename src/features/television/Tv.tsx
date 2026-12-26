@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useTelevision } from "./useTelevision";
 import {
   FiPower,
   FiMinus,
@@ -7,20 +7,6 @@ import {
   FiVolume2,
   FiTv,
 } from "react-icons/fi";
-type Device = { id: string; ip: string; name: string; mac?: string };
-type Result = {
-  devices?: Device[];
-  mac?: string;
-  message?: string;
-  error?: string;
-};
-declare global {
-  interface Window {
-    desktop: {
-      tv: (action: string, ip: string, mac: string) => Promise<Result>;
-    };
-  }
-}
 const controls = [
   ["wake", "Bekapcsolás", FiPower],
   ["off", "Kikapcsolás", FiPower],
@@ -29,88 +15,18 @@ const controls = [
   ["mute", "Némítás", FiVolumeX],
   ["sound", "Hang vissza", FiVolume2],
 ] as const;
-function readSaved(): Device[] {
-  try {
-    if (localStorage.lgDevices) return JSON.parse(localStorage.lgDevices);
-  } catch {}
-  return localStorage.tvIp
-    ? [
-        {
-          id: localStorage.tvIp,
-          name: "LG webOS",
-          ip: localStorage.tvIp,
-          mac: localStorage.tvMac,
-        },
-      ]
-    : [];
-}
 export default function Tv({ visible }: { visible: boolean }) {
-  const [saved, setSaved] = useState(readSaved);
-  const [found, setFound] = useState<Device[]>([]);
-  const [id, setId] = useState(
-    localStorage.lgSelected || localStorage.tvIp || "",
-  );
-  const [busy, setBusy] = useState("");
-  const [result, setResult] = useState<Result>({});
-  const [scanning, setScanning] = useState(false);
-  const devices = found
-    .map((d) => ({
-      ...d,
-      mac: saved.find((s) => s.id === d.id || s.ip === d.ip)?.mac,
-    }))
-    .concat(
-      saved
-        .filter((s) => !found.some((d) => s.id === d.id || s.ip === d.ip))
-        .map((s) => ({ ...s, mac: s.mac })),
-    );
-  const selected =
-    devices.find((d) => d.id === id) ||
-    devices.find((d) => d.ip === saved.find((s) => s.id === id)?.ip);
-  async function refresh() {
-    if (scanning || busy) return;
-    setScanning(true);
-    setResult({});
-    try {
-      const reply = await window.desktop.tv("discover", "", "");
-      setFound(reply.devices || []);
-    } catch {
-      setResult({ error: "Nem sikerült elindítani a keresést." });
-    } finally {
-      setScanning(false);
-    }
-  }
-  useEffect(() => {
-    if (visible) void refresh();
-  }, [visible]);
-  async function send(action: string, device: Device | undefined = selected) {
-    if (!device) return;
-    setBusy(action);
-    setResult({});
-    try {
-      const reply = await window.desktop.tv(
-        action,
-        device.ip,
-        device.mac || "",
-      );
-      setResult(reply);
-      if (reply.message) {
-        const next = [
-          { ...device, mac: reply.mac || device.mac },
-          ...saved.filter((s) => s.id !== device.id && s.ip !== device.ip),
-        ];
-        setSaved(next);
-        localStorage.lgDevices = JSON.stringify(next);
-        setId(device.id);
-        localStorage.lgSelected = device.id;
-      }
-    } catch {
-      setResult({
-        error: "A vezérlés nem érhető el. Indítsd újra az alkalmazást.",
-      });
-    } finally {
-      setBusy("");
-    }
-  }
+  const {
+    found,
+    devices,
+    selected,
+    busy,
+    result,
+    scanning,
+    refresh,
+    send,
+    setId,
+  } = useTelevision({ visible });
   return (
     <section className="mt-5">
       <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">

@@ -44,9 +44,8 @@ function launch() {
 }
 server.watcher.on("all", (event, file) => {
   if (
-    !["main.cjs", "preload.cjs", "tv.cjs", "discovery.cjs"].some(
-      (name) => path.resolve(name) === path.resolve(file),
-    )
+    !path.resolve(file).startsWith(path.resolve("electron") + path.sep) ||
+    !file.endsWith(".cjs")
   )
     return;
   clearTimeout(timer);

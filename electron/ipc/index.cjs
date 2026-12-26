@@ -1,0 +1,27 @@
+const { app, ipcMain } = require("electron");
+module.exports = function registerIpc(wc, url, menu, test) {
+  ipcMain.handle("tv", (event, action, ip, mac) => {
+    if (
+      event.sender !== wc ||
+      event.senderFrame !== wc.mainFrame ||
+      wc.getURL() !== url
+    )
+      throw new Error("Invalid sender");
+    if (test && action === "discover")
+      return {
+        devices: [{ ip: "192.168.1.50", id: "demo", name: "Teszt TV" }],
+      };
+    return require("../television/tv.cjs")(
+      app.getPath("userData"),
+      action,
+      ip,
+      mac,
+    );
+  });
+  ipcMain.on("quit", (e) => {
+    if (e.sender === wc) app.quit();
+  });
+  ipcMain.on("state", (e, v) => {
+    if (e.sender === wc) menu(v === true);
+  });
+};
