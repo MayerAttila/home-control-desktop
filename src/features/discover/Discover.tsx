@@ -1,3 +1,5 @@
+import { Tmdb } from "./Tmdb";
+import logo from "./tmdb.svg";
 import { useEffect, useState } from "react";
 import {
   FiSearch,
@@ -19,10 +21,18 @@ const feeds = {
   saved: "Listám",
 };
 type Feed = keyof typeof feeds;
-type Reply = { error?: string; demo?: boolean; cards?: Card[]; ids?: string[] };
+type Reply = {
+  configured?: boolean;
+  error?: string;
+  demo?: boolean;
+  cards?: Card[];
+  ids?: string[];
+};
 const load = (payload: object) =>
   request("discover", payload) as Promise<Reply>;
 export function Discover({ visible }: { visible: boolean }) {
+  const [configured, configure] = useState(false),
+    [revision, reload] = useState(0);
   const [saved, save] = useState(savedCards),
     [feed, select] = useState<Feed>("trending"),
     [q, search] = useState("");
@@ -53,10 +63,11 @@ export function Discover({ visible }: { visible: boolean }) {
       async () => {
         const r = await load({ feed, query: feed === "soon" ? "" : q });
         if (!active) return;
+        configure(!!r.configured);
         if (r.demo || r.error) {
           preview(true);
           show(samples);
-          if (r.error) warn("A Seerr nem érhető el. Mintakatalógus látható.");
+          if (r.error) warn(r.error + " Mintakatalógus látható.");
         } else {
           preview(false);
           let results = r.cards || [];
@@ -78,7 +89,7 @@ export function Discover({ visible }: { visible: boolean }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [feed, feed === "soon" ? "" : q, visible]);
+  }, [revision, feed, feed === "soon" ? "" : q, visible]);
   if (!visible) return null;
   const rows = (feed === "saved" ? saved : cards).filter((c) => {
     if (
@@ -125,6 +136,15 @@ export function Discover({ visible }: { visible: boolean }) {
           />
         </label>
       </header>
+      <Tmdb
+        connected={configured}
+        refresh={() => {
+          reset();
+          select("trending");
+          search("");
+          reload((x) => x + 1);
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2">
         {(Object.keys(feeds) as Feed[]).map((k) => (
           <button
@@ -134,7 +154,7 @@ export function Discover({ visible }: { visible: boolean }) {
             disabled={demo && k === "soon"}
             title={
               demo && k === "soon"
-                ? "A premierekhez Seerr szükséges"
+                ? "A premierekhez TMDB vagy Seerr szükséges"
                 : undefined
             }
             onClick={() => {
@@ -149,7 +169,7 @@ export function Discover({ visible }: { visible: boolean }) {
           </button>
         ))}
         <span className="ml-auto text-xs text-slate-400">
-          {demo ? "Mintakatalógus" : "Seerr · TMDB"}
+          {demo ? "Mintakatalógus" : configured ? "TMDB" : "Seerr · TMDB"}
         </span>
       </div>
       {error && (
@@ -286,6 +306,13 @@ export function Discover({ visible }: { visible: boolean }) {
           A Jellyfin-könyvtár állapota nem érhető el.
         </p>
       )}
+      <footer className="flex items-center gap-3 text-xs text-slate-400">
+        <img width="48" src={logo} alt="TMDB" />
+        <span>
+          Forrás · This product uses the TMDB API but is not endorsed or
+          certified by TMDB.
+        </span>
+      </footer>
     </section>
   );
 }

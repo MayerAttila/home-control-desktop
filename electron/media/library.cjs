@@ -268,8 +268,50 @@ async function library(win, action, p = {}, progress) {
   try {
     if (["profile", "login", "check", "logout"].includes(action))
       return (await auth(action)) || {};
+    const tmdbFile = path.join(app.getPath("userData"), "tmdb.bin");
+    if (action === "tmdbSettings") {
+      await shell.openExternal("https://www.themoviedb.org/settings/api");
+      return {};
+    }
+    if (action === "tmdbRemove") {
+      await fs.rm(tmdbFile, { force: true });
+      return {};
+    }
+    if (action === "tmdbSave") {
+      if (
+        !safeStorage.isEncryptionAvailable() ||
+        (process.platform === "linux" &&
+          safeStorage.getSelectedStorageBackend() === "basic_text")
+      )
+        throw Error("Nem érhető el biztonságos kulcstároló.");
+      if (
+        typeof p.token !== "string" ||
+        !/^[-A-Za-z0-9._]{20,4096}$/.test(p.token)
+      )
+        throw Error("Ellenőrizd a token formátumát.");
+      await require("./tmdb.cjs")({}, p.token);
+      await fs.writeFile(tmdbFile, safeStorage.encryptString(p.token), {
+        mode: 0o600,
+      });
+      return {};
+    }
     if (action === "discover") {
-      const result = await require("./discover.cjs")(p);
+      let token;
+      try {
+        token = safeStorage.decryptString(await fs.readFile(tmdbFile));
+      } catch (e) {
+        if (e.code !== "ENOENT")
+          return {
+            configured: true,
+            error: "A TMDB-kulcs nem olvasható. Mentsd el újra.",
+          };
+      }
+      const result = token
+        ? await require("./tmdb.cjs")(p, token)
+            .then((r) => ({ ...r, configured: true }))
+            .catch((e) => ({ configured: true, error: e.message }))
+        : await require("./discover.cjs")(p);
+      if (result.error) return result;
       if (p.trailer) {
         if (!result.video)
           return { error: "Ehhez a címhez nincs elérhető előzetes." };
