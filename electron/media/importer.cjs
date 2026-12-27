@@ -60,24 +60,43 @@ async function storage(folders) {
 function suggest(file) {
   const ext = path.extname(file),
     stem = path.basename(file, ext);
-  const ep =
-    stem.match(/\bS(\d{1,3})E(\d{1,4})\b/i) ||
-    stem.match(/S(\d{1,3})E(\d{1,4})/i);
-  const audio = music.includes(ext.slice(1).toLowerCase());
-  const title = audio
-    ? stem
-    : stem
-        .slice(0, ep?.index ?? stem.length)
-        .replace(/[._]+/g, " ")
-        .replace(/\b(?:2160p|1080p|720p|bluray|webrip|web-dl)\b.*/i, "")
-        .trim()
-        .replace(/[- ]+$/, "");
-  return {
-    title: title || stem,
-    type: audio ? "music" : ep ? "tvshows" : "movies",
-    season: Number(ep?.[1] ?? 1),
-    episode: Number(ep?.[2] ?? 1),
-  };
+  if (music.includes(ext.slice(1).toLowerCase()))
+    return { title: stem, type: "music", season: 1, episode: 1 };
+  const parent = path.basename(path.dirname(file));
+  const folderSeason = parent.match(/^(?:season|s|évad)[ ._-]*(\d{1,3})$/i);
+  const series = folderSeason
+    ? path.basename(path.dirname(path.dirname(file)))
+    : parent;
+  const ep = stem.match(
+    /S(\d{1,3})[ ._-]*E(\d{1,4})|(?:^|[ ._-])(\d{1,2})x(\d{1,3})(?!\d)/i,
+  );
+  const simple =
+    folderSeason &&
+    stem.match(/^(?:e(?:p(?:isode)?)?[ ._-]*)?(\d{1,3})(?!\d)/i);
+  const clean = (s) =>
+    s
+      .replace(/[._]+/g, " ")
+      .replace(/\b(?:2160p|1080p|720p|480p|bluray|webrip|web-dl|hdtv)\b.*/i, "")
+      .trim()
+      .replace(/[- ]+$/, "");
+  if (ep || simple)
+    return {
+      title: clean(ep ? stem.slice(0, ep.index) : "") || clean(series) || stem,
+      type: "tvshows",
+      season: Number(ep?.[1] ?? ep?.[3] ?? folderSeason?.[1] ?? 1),
+      episode: Number(ep?.[2] ?? ep?.[4] ?? simple?.[1]),
+    };
+  let title = clean(stem);
+  const year = /^(.+?)[ ._-]+\(?((?:19|20)\d{2})\)?(?:\b|$)/;
+  const parentMatch = clean(parent).match(year);
+  const normalize = (s) => s.toLowerCase().replace(/[^\p{L}\d]/gu, "");
+  const match =
+    title.match(year) ||
+    (parentMatch && normalize(parentMatch[1]) === normalize(title)
+      ? parentMatch
+      : null);
+  if (match) title = match[1].trim() + " (" + match[2] + ")";
+  return { title: title || stem, type: "movies", season: 1, episode: 1 };
 }
 function plan(file, folder, { title, season, episode }) {
   const ext = path.extname(file),

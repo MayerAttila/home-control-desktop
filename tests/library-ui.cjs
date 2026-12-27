@@ -42,4 +42,11 @@ module.exports = async function testLibrary(run) {
   await click("Importálás");
   assert(await run("document.body.innerText.includes('Teszt.mp4')"));
   await click("Mégse");
+  await click("Mappa");
+  assert(
+    await run(
+      "document.body.innerText.includes('Teszt.S01E02.mkv') && document.querySelectorAll('input[type=number]').length>=4",
+    ),
+  );
+  await click("Mégse");
 };

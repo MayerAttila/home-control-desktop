@@ -1,3 +1,5 @@
+const batch = require("./batch.cjs");
+let progress = "";
 const { app, safeStorage, dialog, shell } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs/promises");
@@ -268,83 +270,87 @@ async function library(win, action, p = {}) {
       return (await auth(action)) || {};
     if (action === "storage")
       return await files.storage(await files.libraries(root));
-    if (action === "pick") {
+    if (action === "pick" || action === "pickFolder") {
       if (moving) throw Error("Import folyamatban.");
-      const r = await dialog.showOpenDialog(win, {
-        properties: ["openFile"],
-        title: "Importálás a médiatárba",
-        filters: [{ name: "Médiafájlok", extensions: files.extensions }],
-      });
+      const directory = action === "pickFolder";
+      const r = await dialog.showOpenDialog(
+        win,
+        directory
+          ? { properties: ["openDirectory"], title: "Médiamappa kiválasztása" }
+          : {
+              properties: ["openFile", "multiSelections"],
+              title: "Médiafájlok kiválasztása",
+              filters: [{ name: "Médiafájlok", extensions: files.extensions }],
+            },
+      );
       if (r.canceled) return {};
-      const file = r.filePaths[0],
-        source = await files.fingerprint(file);
-      selection = { file, ...source, key: randomUUID() };
-      return {
-        choice: {
-          ...files.suggest(file),
-          file: path.basename(file),
-          bytes: source.bytes,
-          key: selection.key,
-        },
-      };
+      const { choices, sources } = await batch.collect(r.filePaths, directory);
+      selection = sources;
+      return { choices };
     }
-    if (action === "import") {
-      if (moving || !selection || selection.key !== p.key)
-        throw Error("Válaszd ki újra a fájlt.");
+    if (action === "importProgress") return { message: progress };
+    if (action === "preview" || action === "import") {
+      if (moving) throw Error("Import folyamatban.");
       moving = true;
       try {
-        const source = selection;
-        const folders = await files.libraries(root);
-        const folder = folders.find((f) => f.location === p.location);
-        if (!folder) throw Error("A célkönyvtár nem található.");
-        const dest = files.plan(source.file, folder, p);
-        const disk = await fs.statfs(folder.location);
-        if (source.bytes > disk.bavail * disk.bsize)
-          throw Error("Nincs elég szabad tárhely a másoláshoz.");
-        try {
-          await fs.lstat(dest);
-          throw Error("A célfájl már létezik. Válassz másik címet.");
-        } catch (e) {
-          if (e.code !== "ENOENT") throw e;
-        }
+        const plans = await batch.prepare(
+          p.rows,
+          selection,
+          await files.libraries(root),
+        );
+        if (action === "preview")
+          return {
+            paths: plans.map((x) => ({ source: x.file, dest: x.dest })),
+          };
+        if (
+          !Array.isArray(p.paths) ||
+          plans.length !== p.paths.length ||
+          plans.some(
+            (x, i) =>
+              x.dest !== p.paths[i]?.dest || x.file !== p.paths[i]?.source,
+          )
+        )
+          throw Error("Megváltozott az előnézet. Ellenőrizd a listát újra.");
         const confirm = await dialog.showMessageBox(win, {
           type: "question",
           title: "Importálás",
-          message: "Áthelyezed a fájlt a médiatárba?",
+          message: plans.length + " fájl áthelyezése a médiatárba?",
           detail:
-            source.file +
-            "\n→ " +
-            dest +
-            "\n\nAz eredeti fájl az ellenőrzött másolás után törlődik.",
+            (plans.length === 1
+              ? plans[0].file + "\n→ " + plans[0].dest
+              : [...new Set(plans.map((x) => x.root))].join("\n")) +
+            "\n\nAz eredetik fájlonként, a másolat ellenőrzése után törlődnek. Meglévő fájlt nem írunk felül.",
           buttons: ["Mégse", "Áthelyezés"],
           defaultId: 0,
           cancelId: 0,
         });
         if (confirm.response !== 1) return {};
-        const moved = await files.move(
-          source.file,
-          source.identity,
-          folder.location,
-          dest,
-        );
-        selection = null;
+        const result = await batch.execute(plans, (n, total) => {
+          progress = "Importálás · " + n + " / " + total;
+        });
+        for (const key of result.finished) selection.delete(key);
         const refreshed =
+          result.finished.length &&
           session &&
           (await api("/Library/Refresh", {}, "POST")
             .then(() => true)
             .catch(() => false));
         return {
-          done: true,
-          message:
-            (moved
-              ? "Áthelyezve."
-              : "Másolat elkészült, az eredeti is megmaradt.") +
-            (refreshed
-              ? " A Jellyfin beolvasása elindult."
-              : " A Jellyfin automatikus beolvasására vár."),
+          finished: result.finished,
+          message: [
+            result.finished.length + " / " + plans.length + " fájl importálva.",
+            result.retained.length
+              ? "Az eredeti is megmaradt: " + result.retained.join(", ")
+              : "",
+            result.error,
+            refreshed ? "A Jellyfin beolvasása elindult." : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
         };
       } finally {
         moving = false;
+        progress = "";
       }
     }
     return await browse(action, p);

@@ -13,6 +13,7 @@ module.exports = (action) => {
   if (action === "storage")
     return {
       folders: [
+        { type: "tvshows", name: "Sorozatok", location: "C:/Series", bytes: 0 },
         { type: "movies", name: "Filmek", location: "C:/Movies", bytes: 1024 },
       ],
       disks: [{ drive: "C:/", total: 1024 ** 3, free: 1024 ** 2, used: 1024 }],
@@ -27,13 +28,29 @@ module.exports = (action) => {
     };
   if (action === "pick")
     return {
-      choice: {
-        type: "movies",
-        file: "Teszt.mp4",
+      choices: [
+        {
+          type: "movies",
+          file: "Teszt.mp4",
+          title: "Teszt",
+          bytes: 4096,
+          key: "demo",
+          season: 1,
+          episode: 1,
+        },
+      ],
+    };
+  if (action === "pickFolder")
+    return {
+      choices: [1, 2].map((n) => ({
+        file: "Teszt.S01E0" + n + ".mkv",
+        type: "tvshows",
         title: "Teszt",
         bytes: 4096,
-        key: "demo",
-      },
+        key: String(n),
+        season: 1,
+        episode: n,
+      })),
     };
   return {};
 };

@@ -40,7 +40,9 @@ export type Reply = {
   image?: string;
   folders?: Folder[];
   disks?: Disk[];
-  choice?: Choice;
+  choices?: Choice[];
+  paths?: { source: string; dest: string }[];
+  finished?: string[];
   done?: boolean;
   message?: string;
 };
