@@ -16,8 +16,16 @@ module.exports = async function dashboard(win, run) {
   await ready();
   await wait(200);
   assert(
+    await run(`(() => {
+    const row=document.querySelector('#weather-place').parentElement.parentElement
+    const centers=[...row.children,...row.querySelectorAll(':scope > div:first-child > *')].map(e=>{const r=e.getBoundingClientRect();return r.top+r.height/2})
+    return Math.max(...centers)-Math.min(...centers)<2
+  })()`),
+    "Weather details should share one row",
+  );
+  assert(
     await run(
-      "document.body.innerText.includes('17 °C') && !localStorage.homeWeatherPlace",
+      "document.body.innerText.includes('17 °C') && !document.body.innerText.includes('Mintaváros') && !localStorage.homeWeatherPlace",
     ),
   );
   await run("document.querySelector('#weather-place').click()");
@@ -69,7 +77,7 @@ module.exports = async function dashboard(win, run) {
   await win.loadURL(win.webContents.getURL());
   await ready();
   assert(await run("document.body.innerText.includes('Nappali')"));
-  assert(await run("document.body.innerText.includes('Tesztváros')"));
+  assert(await run("!document.body.innerText.includes('Tesztváros')"));
   await run("document.querySelector('#weather-place').click()");
   await wait(100);
   assert.equal(

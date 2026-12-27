@@ -178,37 +178,24 @@ export function Weather({ visible }: { visible: boolean }) {
   const [Icon, label] = data ? describe(data) : [FiMapPin, ""];
   return (
     <div className="relative border-t border-white/10 bg-[#092833]/95 px-5 py-3 text-sm text-slate-100">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          id="weather-place"
-          aria-expanded={open}
-          className="flex min-w-0 items-center gap-3 text-left hover:text-teal-200"
-          onClick={toggleEditor}
-        >
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-nowrap">
+        <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
           <Icon className="size-6 shrink-0 text-teal-200" />
-          {data && (
-            <strong className="whitespace-nowrap text-xl">
-              {data.temp} °C
-            </strong>
-          )}
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">
-              {place?.name ??
-                (locating ? "Helymeghatározás…" : "Időjárás beállítása")}
-            </span>
-            <span className="text-xs text-slate-300">
-              {!place
-                ? "Helymeghatározás vagy városkeresés"
-                : data
-                  ? label
+          {data && <strong className="text-xl">{data.temp} °C</strong>}
+          <span className="truncate text-slate-300">
+            {data
+              ? label
+              : locating
+                ? "Helymeghatározás…"
+                : !place
+                  ? "Időjárás beállítása"
                   : error
                     ? "Nincs adat"
                     : "Frissítés…"}
-            </span>
           </span>
-        </button>
+        </div>
         {data && (
-          <div className="flex items-center gap-4 text-slate-200">
+          <div className="flex shrink-0 items-center gap-4 text-slate-200">
             <span className="flex items-center gap-1">
               <FiWind />
               {data.wind} km/h
@@ -219,7 +206,7 @@ export function Weather({ visible }: { visible: boolean }) {
             </span>
           </div>
         )}
-        <div className="flex items-center gap-2 text-xs text-teal-100/80">
+        <div className="flex shrink-0 items-center gap-2 text-xs text-teal-100/80">
           {!!stamp &&
             new Date(stamp).toLocaleTimeString("hu-HU", {
               hour: "2-digit",
@@ -239,6 +226,8 @@ export function Weather({ visible }: { visible: boolean }) {
           </span>
           <button
             className={btn}
+            id="weather-place"
+            aria-expanded={open}
             aria-label="Hely módosítása"
             onClick={toggleEditor}
           >
