@@ -81,19 +81,29 @@ export default function Tv({
               <FiLink />
             )}
           </button>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+
           {controls.map(([action, label, Icon]) => (
             <button
               key={action}
               disabled={!selected}
               onClick={() => send(action)}
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 py-2 font-medium enabled:hover:border-teal-300 disabled:cursor-default disabled:opacity-40"
+              title={label}
+              aria-label={label}
+              className={
+                "flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold " +
+                (action === "off"
+                  ? "bg-rose-400/10 text-rose-300 hover:bg-rose-400/20"
+                  : "bg-teal-300/10 text-teal-300 hover:bg-teal-300/20")
+              }
             >
-              <Icon
-                className={action === "off" ? "text-rose-300" : "text-teal-300"}
-              />
-              {busy === "wake" && action === "wake" ? "Ébresztés…" : label}
+              {busy === action ? (
+                <FiLoader className="animate-spin" />
+              ) : (
+                <Icon />
+              )}
+              <span className="hidden sm:inline">
+                {action === "wake" ? "Be" : "Ki"}
+              </span>
             </button>
           ))}
         </div>
@@ -101,35 +111,35 @@ export default function Tv({
           <RemotePanel key={selected.id} device={selected} remote={remote} />
         )}
       </fieldset>
-      <p
-        role="status"
-        className={
-          result.error
-            ? "mt-4 text-sm text-rose-300"
-            : "mt-4 text-sm text-slate-300"
-        }
-      >
-        {scanning
-          ? "LG tévék keresése a helyi hálózaton…"
-          : busy
-            ? busy === "wake"
-              ? "Ébresztés és állapotellenőrzés… Ez akár fél percig is tarthat."
-              : busy === "jellyfinAddress"
-                ? "Szervercím küldése…"
-                : busy === "jellyfin"
-                  ? "Jellyfin indítása és kapcsolat ellenőrzése… Ha a Connect képernyőt látod, kattints a szervercím mezőjébe."
-                  : busy === "netflix"
-                    ? "Netflix" +
-                      " indítása… Szükség esetén a tévé is bekapcsol."
-                    : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
-            : result.error ||
-              result.message ||
-              (!found.length
-                ? "Kapcsold be a TV-t, ellenőrizd a közös hálózatot, majd indíts új keresést."
-                : selected
-                  ? "A mentett tévé vezérelhető a gombokkal."
+      {(scanning || busy || result.error || result.message || !selected) && (
+        <p
+          role="status"
+          className={
+            result.error
+              ? "mt-4 text-sm text-rose-300"
+              : "mt-4 text-sm text-slate-300"
+          }
+        >
+          {scanning
+            ? "LG tévék keresése a helyi hálózaton…"
+            : busy
+              ? busy === "wake"
+                ? "Ébresztés és állapotellenőrzés… Ez akár fél percig is tarthat."
+                : busy === "jellyfinAddress"
+                  ? "Szervercím küldése…"
+                  : busy === "jellyfin"
+                    ? "Jellyfin indítása és kapcsolat ellenőrzése… Ha a Connect képernyőt látod, kattints a szervercím mezőjébe."
+                    : busy === "netflix"
+                      ? "Netflix" +
+                        " indítása… Szükség esetén a tévé is bekapcsol."
+                      : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
+              : result.error ||
+                result.message ||
+                (!found.length
+                  ? "Kapcsold be a TV-t, ellenőrizd a közös hálózatot, majd indíts új keresést."
                   : "Válassz egy tévét, majd hagyd jóvá a párosítást a képernyőjén.")}
-      </p>
+        </p>
+      )}
       {selected && !selected.mac && !busy && !scanning && (
         <p className="mt-2 text-xs text-amber-200">
           Az ébresztési cím még nem ismert. Bekapcsolt tévénél ellenőrizd a
