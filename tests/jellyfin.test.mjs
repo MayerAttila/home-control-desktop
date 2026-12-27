@@ -68,3 +68,76 @@ test("Explicit rescue fills focused text but never submits ambiguous input", asy
     ["ime"],
   );
 });
+
+test("Waits for the local server with bounded backoff", async () => {
+  let attempts = 0;
+  const waits = [];
+  assert.deepEqual(
+    await jf.prepare(
+      ip,
+      async () => {
+        if (++attempts < 3) throw Error();
+        return { host, url };
+      },
+      async (ms) => waits.push(ms),
+    ),
+    { host, url },
+  );
+  assert.deepEqual(waits, [800, 2000]);
+  assert.equal(
+    await jf.prepare(
+      ip,
+      async () => {
+        throw Error();
+      },
+      async () => {},
+    ),
+    null,
+  );
+});
+test("Hidden fields are never filled, even in explicit mode", async () => {
+  assert.deepEqual(
+    await simulate({ ...field, hiddenText: true }, false, undefined, true),
+    ["ime"],
+  );
+});
+async function retryScenario(widget, hasSocket = false, success = true) {
+  const calls = [];
+  let appId = "org.jellyfin.webos",
+    launched = false;
+  const tv = {
+    subscribe(uri, cb) {
+      cb(null, { currentWidget: widget });
+      return "ime";
+    },
+    unsubscribe() {},
+    async request(uri, data) {
+      if (uri.endsWith("getForegroundAppInfo")) return { appId };
+      calls.push(uri.split("/").pop());
+      if (uri.endsWith("close")) appId = "com.webos.app.home";
+      if (uri.endsWith("launch")) {
+        launched = true;
+        appId = data.id;
+      }
+    },
+  };
+  const result = await jf.reconnect(tv, ip, {
+    lookup: async () => ({ host, url }),
+    active: async () => success && launched,
+    hasSocket: async () => hasSocket,
+    sleep: async () => {},
+    restart: true,
+  });
+  return { calls, result };
+}
+test("Only a disconnected native app is relaunched once", async () => {
+  const r = await retryScenario({ focus: false });
+  assert.deepEqual(r.calls, ["close", "launch"]);
+  assert.match(r.result.message, /kapcsolódik/);
+  assert.deepEqual((await retryScenario(undefined, false, false)).calls, [
+    "close",
+    "launch",
+  ]);
+  assert.deepEqual((await retryScenario({ focus: true })).calls, []);
+  assert.deepEqual((await retryScenario(undefined, true)).calls, []);
+});

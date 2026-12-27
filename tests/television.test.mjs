@@ -28,8 +28,21 @@ class FakeTV extends EventEmitter {
   }
 }
 const reconnectJellyfin = async () => ({ message: "connected" });
+const preflight = async () => ({
+  host: "192.168.1.2",
+  url: "http://192.168.1.2:8096",
+});
 const send = (action, ip = "192.168.1.50", mac = "") =>
-  control(dir, action, ip, mac, FakeTV, undefined, reconnectJellyfin);
+  control(
+    dir,
+    action,
+    ip,
+    mac,
+    FakeTV,
+    undefined,
+    reconnectJellyfin,
+    preflight,
+  );
 assert.ok((await send("pair", "8.8.8.8")).error);
 assert.ok((await send("wake")).error);
 assert.ok((await send("unknown")).error);
@@ -131,6 +144,7 @@ for (const [action, id] of [
         SleepingTV,
         undefined,
         reconnectJellyfin,
+        preflight,
       )
     ).message,
   );

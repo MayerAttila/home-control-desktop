@@ -44,29 +44,50 @@ async function connected(host, ip) {
   );
   return matches(stdout, host, ip);
 }
+async function prepare(ip, lookup = server, sleep = wait) {
+  for (const delay of [0, 800, 2000]) {
+    if (delay) await sleep(delay);
+    try {
+      return await lookup(ip);
+    } catch {}
+  }
+  return null;
+}
+async function live(host, ip) {
+  // HTTP keep-alive sockets can outlive the webOS app.
+  const online = await require("../media/library.cjs")
+    .webosOnline(ip)
+    .catch(() => null);
+  return online ?? connected(host, ip);
+}
 async function reconnect(
   tv,
   ip,
-  { lookup = server, active = connected, sleep = wait, explicit = false } = {},
+  {
+    lookup = server,
+    active = live,
+    sleep = wait,
+    explicit = false,
+    target,
+    restart = false,
+    hasSocket = connected,
+  } = {},
 ) {
-  let target;
-  try {
-    target = await lookup(ip);
-  } catch {
-    return {
-      message: "A Jellyfin elindult, de a PC helyi szervere nem érhető el.",
-    };
-  }
+  target ??= await prepare(ip, lookup, sleep);
+  if (!target)
+    return { error: "A Jellyfin szerver a PC hálózati címén nem érhető el." };
   const { host, url } = target;
-  const foreground = async () =>
+  const front = async () =>
     (
       await tv.request(
         "ssap://com.webos.applicationManager/getForegroundAppInfo",
       )
-    ).appId === appId;
+    ).appId;
   const ok = { message: "A tévé kapcsolódik a helyi Jellyfin szerverhez." };
   const manual = {
-    message: "A kapcsolatot nem sikerült ellenőrizni. Jellyfin szerver: " + url,
+    message:
+      "A tévén ellenőrizd az automatikus csatlakozás jelölőnégyzetét, majd válaszd a Connect gombot. Szerver: " +
+      url,
   };
   let widget, subscription;
   try {
@@ -76,40 +97,70 @@ async function reconnect(
         widget = err ? null : event?.currentWidget;
       },
     );
-    for (let i = 0; i < (explicit ? 1 : 12); i++) {
-      await sleep(1500);
-      if (await active(host, ip)) return ok;
-      if (i >= 2 && !(await foreground()))
-        return { message: "A Jellyfin már nincs előtérben." };
-      const allowed = () =>
-        isUrl(widget) ||
-        (explicit &&
+    for (let pass = 0; pass < 2; pass++) {
+      let seen = false;
+      for (const delay of explicit
+        ? [500]
+        : [900, 1200, 1800, 2600, 3500, 4500]) {
+        await sleep(delay);
+        const current = await front();
+        if (current !== appId) {
+          if (seen || explicit)
+            return { message: "A Jellyfin már nincs előtérben." };
+          continue;
+        }
+        seen = true;
+        if (await active(host, ip)) return ok;
+        const allowed = () =>
           widget?.focus === true &&
           !widget.secure &&
+          !widget.hiddenText &&
           !widget.isPassword &&
-          !/password|pin/i.test(widget.contentType));
-      if (allowed() && (await foreground()) && allowed()) {
-        await tv.request("ssap://com.webos.service.ime/insertText", {
-          text: url,
-          replace: true,
-        });
-        if ((await foreground()) && isUrl(widget))
-          await tv.request("ssap://com.webos.service.ime/sendEnterKey");
-        await sleep(3000);
-        return (await active(host, ip))
-          ? ok
-          : {
-              message:
-                "Szervercím elküldve. Ha szükséges, válaszd a Connect gombot.",
-            };
+          (isUrl(widget) ||
+            (explicit && /^(text)?$/i.test(widget.contentType || "")));
+        if (allowed() && (await front()) === appId && allowed()) {
+          await tv.request("ssap://com.webos.service.ime/insertText", {
+            text: url,
+            replace: true,
+          });
+          if ((await front()) === appId && isUrl(widget))
+            await tv.request("ssap://com.webos.service.ime/sendEnterKey");
+          for (const delay of [1500, 3000, 4500]) {
+            await sleep(delay);
+            if (await active(host, ip)) return ok;
+          }
+          return {
+            message:
+              "Szervercím elküldve. Jelöld be az automatikus csatlakozást, majd válaszd a Connect gombot.",
+          };
+        }
       }
-    }
-    return explicit
-      ? {
+      if (explicit)
+        return {
           error:
             "Kattints a tévén a Jellyfin szervercímmezőjébe, majd próbáld újra.",
-        }
-      : manual;
+        };
+      if (pass || !restart || !seen || widget?.focus) break;
+      // Retry native auto-connect once. Never send blind keys or toggle its checkbox.
+      if (
+        !(await prepare(ip, lookup, sleep)) ||
+        (await front()) !== appId ||
+        widget?.focus
+      )
+        break;
+      if (await active(host, ip)) return ok;
+      if (
+        (await hasSocket(host, ip)) ||
+        (await front()) !== appId ||
+        widget?.focus
+      )
+        break;
+      await tv.request("ssap://system.launcher/close", { id: appId });
+      await sleep(2500);
+      if (![appId, "com.webos.app.home"].includes(await front())) break;
+      await tv.request("ssap://system.launcher/launch", { id: appId });
+    }
+    return manual;
   } catch {
     return manual;
   } finally {
@@ -120,8 +171,9 @@ function isUrl(widget) {
   return (
     widget?.focus === true &&
     !widget.secure &&
+    !widget.hiddenText &&
     !widget.isPassword &&
-    ["url", "uri"].includes(String(widget.contentType).toLowerCase())
+    /^(url|uri)$/i.test(widget.contentType)
   );
 }
-module.exports = { reconnect, matches, server, connected };
+module.exports = { reconnect, prepare, matches, server, connected };

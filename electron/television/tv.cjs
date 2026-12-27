@@ -1,3 +1,4 @@
+const jellyfin = require("./jellyfin.cjs");
 const LG = require("lgtv2");
 const { isIPv4 } = require("node:net");
 const path = require("node:path");
@@ -53,7 +54,8 @@ module.exports = async function control(
   mac,
   Client = LG,
   mediaUrl,
-  reconnectJellyfin = require("./jellyfin.cjs").reconnect,
+  reconnectJellyfin = jellyfin.reconnect,
+  preflight = jellyfin.prepare,
 ) {
   if (action === "discover")
     return { devices: await require("./discovery.cjs").discover() };
@@ -110,6 +112,12 @@ module.exports = async function control(
       );
       if (result.error || !launch) return result;
     }
+    const target = action === "jellyfin" ? await preflight(ip) : null;
+    if (action === "jellyfin" && !target)
+      return {
+        error:
+          "A Jellyfin szerver nem elérhető. Ellenőrizd a PC-n a szervert, majd próbáld újra.",
+      };
     const media = action === "openMedia" && !!mediaUrl;
     if (
       !media &&
@@ -130,7 +138,8 @@ module.exports = async function control(
     });
     if (action === "jellyfinAddress")
       return await reconnectJellyfin(tv, ip, { explicit: true });
-    if (action === "jellyfin") return await reconnectJellyfin(tv, ip);
+    if (action === "jellyfin")
+      return await reconnectJellyfin(tv, ip, { target, restart: true });
     if (action === "pair") {
       const info = await Promise.race([
         tv

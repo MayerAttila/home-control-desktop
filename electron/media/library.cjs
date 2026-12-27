@@ -573,4 +573,18 @@ async function library(win, action, p = {}, progress) {
     };
   }
 }
-module.exports = { library, stream };
+async function webosOnline(ip) {
+  if (!session) await auth("profile");
+  if (!session) return null;
+  const sessions = await (
+    await api("/Sessions", { controllableByUserId: session.id })
+  ).json();
+  return sessions.some(
+    (s) =>
+      s.Client === "Jellyfin for WebOS" &&
+      s.IsActive !== false &&
+      s.SupportsRemoteControl &&
+      s.RemoteEndPoint?.replace(/^::ffff:/, "").split(":")[0] === ip,
+  );
+}
+module.exports = { library, stream, webosOnline };

@@ -99,7 +99,7 @@ export default function Tv({
                 : busy === "jellyfinAddress"
                   ? "Szervercím küldése…"
                   : busy === "jellyfin"
-                    ? "Jellyfin indítása és kapcsolat ellenőrzése… Ha a Connect képernyőt látod, kattints a szervercím mezőjébe."
+                    ? "Jellyfin indítása és automatikus csatlakozás…"
                     : busy === "netflix"
                       ? "Netflix" +
                         " indítása… Szükség esetén a tévé is bekapcsol."
