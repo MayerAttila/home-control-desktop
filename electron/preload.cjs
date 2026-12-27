@@ -21,3 +21,6 @@ contextBridge.exposeInMainWorld("library", {
   },
   request: (action, payload) => ipcRenderer.invoke("library", action, payload),
 });
+contextBridge.exposeInMainWorld("downloads", (action, input) =>
+  ipcRenderer.invoke("downloads", action, input),
+);

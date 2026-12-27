@@ -1,9 +1,11 @@
+import { Downloads } from "./features/downloads/Downloads";
 import { ImportStatus } from "./features/media/ImportStatus";
 import { Library } from "./features/media/MediaLibrary";
 import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
 import { useState } from "react";
 import {
+  FiDownload,
   FiPower,
   FiHome,
   FiGrid,
@@ -22,6 +24,7 @@ const pages = [
   ["Távirányító", FiTv],
   ["Média", FiPlayCircle],
   ["Mikrofon", FiMic],
+  ["Letöltések", FiDownload],
 ] as const;
 export default function App() {
   const [tab, open] = useState(0);
@@ -44,12 +47,12 @@ export default function App() {
             <FiPower />
           </button>
         </header>
-        <nav className="mt-3 grid grid-cols-4 gap-1 md:grid-cols-1 md:gap-2">
+        <nav className="mt-3 grid grid-cols-5 gap-1 md:grid-cols-1 md:gap-2">
           {pages.map(([label, Icon], i) => (
             <button
               key={i}
               aria-pressed={tab === i}
-              className="flex flex-col items-center gap-2 rounded-xl py-3 text-xs font-medium text-slate-400 hover:bg-white/5 aria-pressed:bg-teal-300/10 aria-pressed:text-teal-200 md:flex-row md:gap-3 md:px-4 md:text-sm"
+              className="flex flex-col items-center gap-2 rounded-xl py-3 text-[10px] sm:text-xs font-medium text-slate-400 hover:bg-white/5 aria-pressed:bg-teal-300/10 aria-pressed:text-teal-200 md:flex-row md:gap-3 md:px-4 md:text-sm"
               onClick={() => open(i)}
             >
               <Icon className="size-5" />
@@ -75,6 +78,9 @@ export default function App() {
       </aside>
       <div className="min-w-0 flex-1 p-5 lg:p-8">
         <ImportStatus />
+        <div hidden={tab !== 4}>
+          <Downloads visible={tab === 4} />
+        </div>
         <div hidden={tab !== 0}>
           <Dashboard
             remote={remote}

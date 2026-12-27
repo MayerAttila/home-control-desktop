@@ -1,6 +1,17 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
   const win = require("electron").BrowserWindow.fromWebContents(wc);
+  const downloads = require("../downloads.cjs")();
+  ipcMain.handle("downloads", (event, action, input) => {
+    if (
+      event.sender !== wc ||
+      event.senderFrame !== wc.mainFrame ||
+      wc.getURL() !== url ||
+      test
+    )
+      throw Error("Invalid sender");
+    return downloads(action, input);
+  });
   const track = require("../media/import-status.cjs")(win, test);
   ipcMain.handle("library", (event, action, payload) => {
     if (
