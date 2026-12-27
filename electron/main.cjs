@@ -1,4 +1,16 @@
 const { app, BrowserWindow } = require("electron");
+const { protocol } = require("electron");
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "hcvideo",
+    privileges: {
+      standard: true,
+      secure: true,
+      stream: true,
+      supportFetchAPI: true,
+    },
+  },
+]);
 const { icon, createTray } = require("./tray/index.cjs");
 const registerIpc = require("./ipc/index.cjs");
 const path = require("node:path");
@@ -52,6 +64,7 @@ else {
   app
     .whenReady()
     .then(async () => {
+      protocol.handle("hcvideo", require("./media/library.cjs").stream);
       win = new BrowserWindow({
         backgroundColor: "#0b111b",
         width: 1080,

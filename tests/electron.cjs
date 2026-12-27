@@ -36,6 +36,7 @@ module.exports = async function smoke(win, show, stop) {
   await run("document.querySelectorAll('nav button')[2].click()");
   check(await run("document.body.innerText.includes('Médiafájl küldése')"));
   check.equal((await run("window.desktop.media('status')")).active, false);
+  await require("./library-ui.cjs")(run);
   await run("document.querySelector('#disconnect-screen').click()");
   for (
     let i = 0;

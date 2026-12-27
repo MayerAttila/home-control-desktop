@@ -1,3 +1,4 @@
+import { Library } from "./features/media/MediaLibrary";
 import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
 import { useState } from "react";
@@ -82,13 +83,19 @@ export default function App() {
         </div>
         <div
           className={
-            tab === 1 ? "mx-auto max-w-[860px]" : "mx-auto max-w-[580px]"
+            tab === 1 || tab === 2
+              ? "mx-auto max-w-[860px]"
+              : "mx-auto max-w-[580px]"
           }
         >
           <div hidden={tab !== 1}>
             <Tv remote={remote} visible={tab === 1} />
           </div>
           <div hidden={tab !== 2}>
+            <Library visible={tab === 2} />
+            <h2 className="mt-8 text-xl font-semibold">
+              Megosztás és tükrözés
+            </h2>
             <Media selected={remote.selected} openTv={() => open(1)} />
           </div>
           <div hidden={tab !== 3}>

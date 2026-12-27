@@ -1,5 +1,20 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
+  ipcMain.handle("library", (event, action, payload) => {
+    if (
+      event.sender !== wc ||
+      event.senderFrame !== wc.mainFrame ||
+      wc.getURL() !== url
+    )
+      throw Error("Invalid sender");
+    if (test)
+      return require("../../tests/library-fixture.cjs")(action, payload);
+    return require("../media/library.cjs").library(
+      require("electron").BrowserWindow.fromWebContents(wc),
+      action,
+      payload,
+    );
+  });
   const media = require("../media/index.cjs")(wc, test);
   ipcMain.handle("weather", (event, action, input) => {
     if (

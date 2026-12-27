@@ -12,3 +12,7 @@ contextBridge.exposeInMainWorld("desktop", {
     return () => ipcRenderer.removeListener("stop", listener);
   },
 });
+
+contextBridge.exposeInMainWorld("library", {
+  request: (action, payload) => ipcRenderer.invoke("library", action, payload),
+});
