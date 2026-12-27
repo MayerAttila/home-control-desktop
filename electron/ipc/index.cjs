@@ -1,6 +1,23 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
   const media = require("../media/index.cjs")(wc, test);
+  ipcMain.handle("weather", (event, action, input) => {
+    if (
+      event.sender !== wc ||
+      event.senderFrame !== wc.mainFrame ||
+      wc.getURL() !== url
+    )
+      throw Error("Invalid sender");
+    if (test) {
+      const place = { name: "Tesztváros", lat: 47, lon: 19 };
+      return action === "search"
+        ? [place]
+        : action === "locate"
+          ? place
+          : { temp: 17, day: true, code: 2, wind: 10, humidity: 60 };
+    }
+    return require("../weather.cjs")(action, input);
+  });
   ipcMain.handle("media", (event, action, ip) => {
     if (
       event.sender !== wc ||

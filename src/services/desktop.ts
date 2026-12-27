@@ -1,3 +1,11 @@
+export type Place = { lat: number; lon: number; name: string; region?: string };
+export type Conditions = {
+  temp: number;
+  day: boolean;
+  code: number;
+  wind: number;
+  humidity: number;
+};
 export type Device = { id: string; ip: string; name: string; mac?: string };
 export type Result = {
   paired?: boolean;
@@ -21,6 +29,9 @@ export type MediaResult = {
 declare global {
   interface Window {
     desktop: {
+      weather(action: "locate"): Promise<Place>;
+      weather(action: "search", input: string): Promise<Place[]>;
+      weather(action: "current", input: Place): Promise<Conditions>;
       media(
         action: "file" | "stop" | "status" | "screen" | "disconnect",
         ip?: string,

@@ -1,3 +1,4 @@
+import { Weather } from "./components/Weather";
 import { useState } from "react";
 import {
   FiTv,
@@ -126,27 +127,30 @@ export function Dashboard({
   return (
     <section className="space-y-5">
       <div className="relative isolate overflow-hidden rounded-3xl bg-[#10333e]">
-        <Landscape />
-        <div className="relative w-fit bg-gradient-to-r from-[#10333e] via-[#10333e]/85 to-transparent py-7 pl-6 pr-16">
-          <p className="text-sm font-medium capitalize text-teal-200">
-            {new Date().toLocaleDateString("hu-HU", {
-              month: "long",
-              day: "numeric",
-              weekday: "long",
-            })}
-          </p>
-          <h1 className="my-2 text-3xl font-semibold tracking-tight">
-            Az otthonom
-          </h1>
-          <p className="text-sm text-slate-200">
-            {devices.length} tévé ·{" "}
-            {states.server?.online === undefined
-              ? "Szerver ellenőrzése…"
-              : states.server.online
-                ? "A médiaszerver elérhető"
-                : "A médiaszerver nem elérhető"}
-          </p>
+        <div className="relative overflow-hidden">
+          <Landscape />
+          <div className="relative w-fit bg-gradient-to-r from-[#10333e] via-[#10333e]/85 to-transparent py-7 pl-6 pr-16">
+            <p className="text-sm font-medium capitalize text-teal-200">
+              {new Date().toLocaleDateString("hu-HU", {
+                month: "long",
+                day: "numeric",
+                weekday: "long",
+              })}
+            </p>
+            <h1 className="my-2 text-3xl font-semibold tracking-tight">
+              Az otthonom
+            </h1>
+            <p className="text-sm text-slate-200">
+              {devices.length} tévé ·{" "}
+              {states.server?.online === undefined
+                ? "Szerver ellenőrzése…"
+                : states.server.online
+                  ? "A médiaszerver elérhető"
+                  : "A médiaszerver nem elérhető"}
+            </p>
+          </div>
         </div>
+        <Weather visible={visible} />{" "}
       </div>
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Eszközök</h2>

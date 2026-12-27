@@ -14,6 +14,18 @@ module.exports = async function dashboard(win, run) {
     throw Error("Dashboard status missing");
   };
   await ready();
+  await run("document.querySelector('#weather-place').click()");
+  await wait(100);
+  await run(
+    "document.querySelector('input[name=city]').value='Teszt';document.querySelector('input[name=city]').form.requestSubmit()",
+  );
+  await wait(150);
+  await run(
+    "Array.from(document.querySelectorAll('button')).find(b=>b.innerText.includes('Tesztváros')).click()",
+  );
+  await wait(150);
+  assert(await run("document.body.innerText.includes('17 °C')"));
+
   await run(
     `document.querySelector('[aria-label="Teszt TV kedvenc"]').click()`,
   );
@@ -25,9 +37,31 @@ module.exports = async function dashboard(win, run) {
   );
   await wait(100);
   assert(await run("JSON.parse(localStorage.homeDevices)['tv:demo'].favorite"));
+  const { ipcMain } = require("electron");
+  ipcMain.removeHandler("weather");
+  ipcMain.handle("weather", () => {
+    throw Error("Offline test");
+  });
+  await run(
+    `document.querySelector('[aria-label="Időjárás frissítése"]').click()`,
+  );
+  await wait(150);
+  assert(
+    await run(
+      "document.body.innerText.includes('17 °C') && document.body.innerText.includes('A frissítés nem sikerült')",
+    ),
+  );
   await win.loadURL(win.webContents.getURL());
   await ready();
   assert(await run("document.body.innerText.includes('Nappali')"));
+  assert(await run("document.body.innerText.includes('Tesztváros')"));
+  await run("document.querySelector('#weather-place').click()");
+  await wait(100);
+  await run(
+    "Array.from(document.querySelectorAll('button')).find(b=>b.innerText.includes('Mentett hely törlése')).click()",
+  );
+  await wait(100);
+  assert(await run("!localStorage.homeWeatherPlace"));
   await run(
     `Array.from(document.querySelectorAll('button')).find(b=>b.innerText==='Kedvencek').click()`,
   );
