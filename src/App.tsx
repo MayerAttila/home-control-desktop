@@ -80,9 +80,13 @@ export default function App() {
             visible={tab === 0}
           />
         </div>
-        <div className="mx-auto max-w-[580px]">
+        <div
+          className={
+            tab === 1 ? "mx-auto max-w-[860px]" : "mx-auto max-w-[580px]"
+          }
+        >
           <div hidden={tab !== 1}>
-            <Tv remote={remote} />
+            <Tv remote={remote} visible={tab === 1} />
           </div>
           <div hidden={tab !== 2}>
             <Media selected={remote.selected} openTv={() => open(1)} />

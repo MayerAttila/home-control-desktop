@@ -7,7 +7,14 @@ export type Conditions = {
   humidity: number;
 };
 export type Device = { id: string; ip: string; name: string; mac?: string };
+export type RemoteCommand =
+  | { kind: "catalog" }
+  | { kind: "key" | "launch" | "input"; value: string }
+  | { kind: "volume"; value: number };
+export type Shortcut = { id: string; name: string };
 export type Result = {
+  inputs?: Shortcut[];
+  apps?: Shortcut[];
   paired?: boolean;
   online?: boolean;
   volume?: number;
@@ -40,7 +47,11 @@ declare global {
       quit(): void;
       state(active: boolean): void;
       onStop(fn: () => void): () => void;
-      tv: (action: TvAction, ip: string, mac: string) => Promise<Result>;
+      tv: (
+        action: TvAction | RemoteCommand,
+        ip: string,
+        mac: string,
+      ) => Promise<Result>;
     };
   }
 }

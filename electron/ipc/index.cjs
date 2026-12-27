@@ -34,6 +34,15 @@ module.exports = function registerIpc(wc, url, menu, test) {
       wc.getURL() !== url
     )
       throw new Error("Invalid sender");
+    if (test && typeof action === "object")
+      return action.kind === "catalog"
+        ? {
+            online: true,
+            volume: 23,
+            inputs: [{ id: "HDMI_1", name: "HDMI 1" }],
+            appId: "demo.player",
+          }
+        : { message: "OK" };
     if (test && action === "serverStatus") return { online: true };
     if (test && action === "status")
       return { online: true, paired: true, volume: 23, appId: "netflix" };

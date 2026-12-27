@@ -99,4 +99,26 @@ module.exports = async function dashboard(win, run) {
     ),
     1,
   );
+  await run(
+    "Array.from(document.querySelectorAll('article button')).find(b=>b.innerText.includes('Teszt TV')).click()",
+  );
+  await wait(350);
+  assert(
+    await run(
+      "document.body.innerText.includes('HDMI 1') && document.body.innerText.includes('Kezdőlap') && document.querySelector('input[type=range]').value==='23'",
+    ),
+  );
+  await run("document.querySelector('[aria-label=Fel]').click()");
+  await run(
+    "document.querySelector('input[name=shortcut]').form.requestSubmit()",
+  );
+  await wait(100);
+  assert(
+    await run("JSON.parse(localStorage['tvApps:demo'])[0].id==='demo.player'"),
+  );
+  assert(
+    await run(
+      "document.querySelector('input[type=range]').getBoundingClientRect().bottom < innerHeight",
+    ),
+  );
 };

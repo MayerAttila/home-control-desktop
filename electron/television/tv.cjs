@@ -75,6 +75,8 @@ module.exports = async function control(
     learnMac: false,
     handshakeTimeout: 6000,
   };
+  if (action && typeof action === "object")
+    return require("./remote.cjs").remote(Client, options, action);
   if (action === "status")
     return require("./status.cjs").status(Client, options);
   busy = true;
