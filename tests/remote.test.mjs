@@ -42,6 +42,9 @@ test("Remote sends supported LG keys and validates volume, HDMI and app IDs", as
 test("Application permission denial preserves HDMI inputs and volume", async () => {
   const result = await remote.execute(
     {
+      async getPowerState() {
+        return { state: "standby" };
+      },
       async request(uri) {
         if (uri.endsWith("getVolume"))
           return { volumeStatus: { volume: 12, muted: true } };
@@ -52,6 +55,7 @@ test("Application permission denial preserves HDMI inputs and volume", async () 
     },
     { kind: "catalog" },
   );
+  assert.equal(result.power, "standby");
   assert.equal(result.volume, 12);
   assert.equal(result.muted, true);
   assert.equal(result.apps, undefined);

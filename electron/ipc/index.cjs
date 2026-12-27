@@ -27,6 +27,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
       throw new Error("Invalid sender");
     return media(action, ip);
   });
+  let testPower = "on";
   ipcMain.handle("tv", (event, action, ip, mac) => {
     if (
       event.sender !== wc ||
@@ -38,14 +39,25 @@ module.exports = function registerIpc(wc, url, menu, test) {
       return action.kind === "catalog"
         ? {
             online: true,
+            power: testPower,
             volume: 23,
             inputs: [{ id: "HDMI_1", name: "HDMI 1" }],
             appId: "demo.player",
           }
         : { message: "OK" };
+    if (test && (action === "off" || action === "wake")) {
+      testPower = action === "off" ? "standby" : "on";
+      return { message: "OK" };
+    }
     if (test && action === "serverStatus") return { online: true };
     if (test && action === "status")
-      return { online: true, paired: true, volume: 23, appId: "netflix" };
+      return {
+        online: true,
+        power: testPower,
+        paired: true,
+        volume: 23,
+        appId: "netflix",
+      };
     if (test && action === "discover")
       return {
         devices: [{ ip: "192.168.1.50", id: "demo", name: "Teszt TV" }],

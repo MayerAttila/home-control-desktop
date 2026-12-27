@@ -26,10 +26,16 @@ import {
 } from "../../services/desktop";
 import type { useTelevision } from "./useTelevision";
 
-const controls = [
-  ["wake", "Bekapcsolás", FiPower],
-  ["off", "Kikapcsolás", FiPower],
-] as const;
+function powerState(info: Result) {
+  if (info.power === "standby" || info.power === "off") return "off";
+  if (info.online === false) return "offline";
+  if (
+    info.online &&
+    ["on", "screen_saver", "screen_off"].includes(info.power ?? "")
+  )
+    return "on";
+  return "unknown";
+}
 const directions = [
   ["UP", "Fel", FiChevronUp, "col-start-2"],
   ["LEFT", "Balra", FiChevronLeft, "row-start-2"],
@@ -70,8 +76,49 @@ export function RemotePanel({
   const sequence = useRef(0);
   const queue = useRef(Promise.resolve());
   const { busy, send } = remote;
+  const [checking, check] = useState(false);
+  const state = powerState(info);
+  const on = state === "on";
+  const waiting = checking || busy === "off" || busy === "wake";
+  const label = waiting
+    ? "Állapot ellenőrzése…"
+    : on
+      ? "Kikapcsolás"
+      : state === "unknown"
+        ? "Állapot ellenőrzése"
+        : "Bekapcsolás";
+  async function togglePower() {
+    if (checking || busy) return;
+    check(true);
+    notify({});
+    try {
+      const latest = await desktop.tv("status", device.ip, "");
+      const actual = powerState(latest);
+      if (
+        actual === "unknown" ||
+        state === "unknown" ||
+        (actual === "on") !== on
+      ) {
+        update((old) => ({ ...old, ...latest, power: latest.power }));
+        notify({
+          error:
+            actual === "unknown"
+              ? "Az állapot nem ismert. Ellenőrizd a párosítást."
+              : "A tévé állapota megváltozott. Ellenőrizd a gombot.",
+        });
+        return;
+      }
+      await send(on ? "off" : "wake", device);
+      if (on) await new Promise((r) => setTimeout(r, 2200));
+    } catch {
+      notify({ error: "Az állapot ellenőrzése sikertelen." });
+    } finally {
+      check(false);
+      reload((n) => n + 1);
+    }
+  }
   useEffect(() => {
-    if (busy || pending) return;
+    if (busy || pending || checking) return;
     let valid = true,
       loading = false;
     async function read() {
@@ -94,7 +141,7 @@ export function RemotePanel({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", read);
     };
-  }, [busy, pending, device.ip, revision]);
+  }, [busy, pending, checking, device.ip, revision]);
   function run(cmd: RemoteCommand) {
     const seq = ++sequence.current;
     if (cmd.kind !== "key") setPending(true);
@@ -167,31 +214,38 @@ export function RemotePanel({
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-3xl border border-white/10 bg-[#151f2f] p-4">
-          <div className="mb-2 flex justify-between">
-            {controls.map(([action, label, Icon]) => (
-              <button
-                key={action}
-
-                onClick={() => send(action)}
-                title={label}
-                aria-label={label}
-                className={
-                  "flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold " +
-                  (action === "off"
-                    ? "bg-rose-400/10 text-rose-300 hover:bg-rose-400/20"
-                    : "bg-teal-300/10 text-teal-300 hover:bg-teal-300/20")
-                }
-              >
-                {busy === action ? (
-                  <FiLoader className="animate-spin" />
-                ) : (
-                  <Icon />
-                )}
-                <span className="inline">
-                  {action === "wake" ? "Be" : "Ki"}
-                </span>
-              </button>
-            ))}
+          <div className="mb-2 flex justify-end">
+            <button
+              id="remote-power"
+              title={label}
+              aria-label={label}
+              aria-busy={waiting}
+              disabled={waiting || pending}
+              onClick={togglePower}
+              className={
+                "flex h-9 items-center gap-2 rounded-full px-3 text-xs font-semibold " +
+                (waiting || state === "unknown"
+                  ? "bg-slate-700 text-slate-300"
+                  : on
+                    ? "bg-emerald-400/15 text-emerald-300 hover:bg-emerald-400/25"
+                    : "bg-rose-400/15 text-rose-300 hover:bg-rose-400/25")
+              }
+            >
+              {waiting ? (
+                <FiLoader className="animate-spin" />
+              ) : (
+                <FiPower className="size-4" />
+              )}
+              {waiting
+                ? "Ellenőrzés…"
+                : on
+                  ? "Bekapcsolva"
+                  : state === "off"
+                    ? "Készenlét"
+                    : state === "offline"
+                      ? "Nem elérhető"
+                      : "Ismeretlen"}
+            </button>
           </div>
           <div className="mx-auto grid size-48 grid-cols-3 grid-rows-3 overflow-hidden rounded-full border border-slate-600 bg-slate-800 shadow-lg">
             {directions.map(([action, label, Icon, pos]) => (

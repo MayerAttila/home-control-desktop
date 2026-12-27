@@ -40,18 +40,20 @@ const keys = ["UP", "DOWN", "LEFT", "RIGHT", "ENTER", "HOME", "BACK"];
 const validApp = (id) =>
   typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,149}$/.test(id);
 async function catalog(tv) {
-  const [audio, input, front, apps] = await Promise.allSettled([
+  const [audio, input, front, apps, power] = await Promise.allSettled([
     tv.request("ssap://audio/getVolume"),
     tv.request("ssap://tv/getExternalInputList"),
     tv.request("ssap://com.webos.applicationManager/getForegroundAppInfo"),
     tv
       .request("ssap://com.webos.applicationManager/listLaunchPoints")
       .catch(() => tv.request("ssap://com.webos.applicationManager/listApps")),
+    tv.getPowerState(),
   ]);
   const level = audio.value?.volumeStatus ?? audio.value;
   const found = apps.value?.launchPoints ?? apps.value?.apps;
   return {
     online: true,
+    power: power.value?.state,
     volume: level?.volume,
     muted: level?.mute ?? level?.muted,
     appId: front.value?.appId,
@@ -92,7 +94,7 @@ async function execute(tv, { kind, value }) {
 }
 async function remote(Client, options, command) {
   if (!fs.existsSync(options.keyFile))
-    return { error: "Először párosítsd a tévét." };
+    return { paired: false, error: "Először párosítsd a tévét." };
   let s;
   try {
     s = connection(Client, options);
@@ -101,6 +103,7 @@ async function remote(Client, options, command) {
   } catch (e) {
     if (s && session === s && e.code !== "ESSAP") close(s);
     return {
+      online: false,
       error:
         e.code === "ESSAP"
           ? "A tévé elutasította a parancsot."

@@ -121,4 +121,12 @@ module.exports = async function dashboard(win, run) {
       "document.querySelector('input[type=range]').getBoundingClientRect().bottom < innerHeight",
     ),
   );
+  const power = () =>
+    run("document.querySelector('#remote-power').getAttribute('aria-label')");
+  assert.equal(await power(), "Kikapcsolás");
+  for (const next of ["Bekapcsolás", "Kikapcsolás"]) {
+    await run("document.querySelector('#remote-power').click()");
+    for (let i = 0; i < 50 && (await power()) !== next; i++) await wait(100);
+    assert.equal(await power(), next);
+  }
 };
