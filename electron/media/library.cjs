@@ -35,7 +35,7 @@ async function api(route, query = {}, method = "GET", body, auth = session) {
     method,
     body: body ? JSON.stringify(body) : undefined,
     redirect: "error",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(route.includes("/Subtitles/") ? 60000 : 12000),
   });
   if (!r.ok) {
     if (r.status === 401 && auth?.token && session === auth) {
@@ -115,6 +115,9 @@ function item(i) {
   );
   return {
     id: i.Id,
+    season: i.ParentIndexNumber,
+    episode: i.IndexNumber,
+    seriesId: i.SeriesId,
     title:
       i.Type === "Episode" && i.IndexNumber != null
         ? "S" +
@@ -187,6 +190,47 @@ async function browse(action, p) {
     return {};
   }
   if (!valid(p.id)) throw Error("Érvénytelen azonosító.");
+  if (action === "subtitle") {
+    if (!valid(p.source) || !Number.isInteger(p.index) || p.index < 0)
+      throw Error("Hibás felirat.");
+    const text = await (
+      await api(
+        "/Videos/" +
+          p.id +
+          "/" +
+          p.source +
+          "/Subtitles/" +
+          p.index +
+          "/Stream.vtt",
+      )
+    ).text();
+    if (!text.trimStart().startsWith("WEBVTT"))
+      throw Error("A felirat nem olvasható.");
+    return { vtt: text };
+  }
+  if (action === "playItem") {
+    const i = await (
+      await api("/Items/" + p.id, {
+        userId,
+        fields: "MediaStreams,MediaSources",
+      })
+    ).json();
+    if (!["Movie", "Episode", "Video"].includes(i.Type))
+      throw Error("Válassz filmet vagy epizódot.");
+    const src = i.MediaSources?.[0];
+    const tracks = (src?.MediaStreams || i.MediaStreams || [])
+      .filter((t) => ["Audio", "Subtitle"].includes(t.Type))
+      .map((t) => ({
+        index: t.Index,
+        type: t.Type,
+        label: t.DisplayTitle || t.Language || String(t.Index),
+        codec: t.Codec,
+        text: !!t.IsTextSubtitleStream,
+        default: !!t.IsDefault,
+      }));
+    return { film: { ...item(i), tracks, source: src?.Id || i.Id } };
+  }
+  if (action === "cast") return require("./cast.cjs")(api, userId, p);
   if (action === "poster") {
     const r = await api("/Items/" + p.id + "/Images/Primary", {
       maxWidth: 360,
@@ -237,7 +281,7 @@ async function browse(action, p) {
         PositionTicks: p.position,
         IsPaused: !!p.paused,
         CanSeek: true,
-        PlayMethod: "DirectPlay",
+        PlayMethod: p.remux ? "Transcode" : "DirectPlay",
       },
     );
     return {};
@@ -248,8 +292,31 @@ async function stream(request) {
   const id = new URL(request.url).pathname.slice(1);
   if (new URL(request.url).hostname !== "library" || !session || !valid(id))
     return new Response(null, { status: 403 });
-  const range = request.headers.get("range");
-  const r = await fetch(base + "/Videos/" + id + "/stream?static=true", {
+  const opts = new URL(request.url).searchParams;
+  const audio = opts.get("audio"),
+    source = opts.get("source"),
+    ticks = opts.get("ticks");
+  const remux =
+    audio != null &&
+    /^\d+$/.test(audio) &&
+    valid(source) &&
+    /^\d+$/.test(ticks);
+  const route = remux
+    ? "/stream.mp4?" +
+      new URLSearchParams({
+        mediaSourceId: source,
+        audioStreamIndex: audio,
+        startTimeTicks: ticks,
+        audioCodec: "aac",
+        videoCodec: "h264",
+        allowVideoStreamCopy: "true",
+        enableAutoStreamCopy: "true",
+        maxAudioChannels: "2",
+        deviceId: device,
+      })
+    : "/stream?static=true";
+  const range = !remux && request.headers.get("range");
+  const r = await fetch(base + "/Videos/" + id + route, {
     headers: { "X-Emby-Token": session.token, ...(range ? { range } : {}) },
     signal: request.signal,
     redirect: "error",
@@ -332,7 +399,8 @@ async function library(win, action, p = {}, progress) {
           fields: "MediaSources",
         })
       ).json();
-      const available = [];
+      const available = [],
+        episodeIds = {};
       for (const i of r.Items) {
         if (
           i.LocationType === "Virtual" ||
@@ -344,10 +412,13 @@ async function library(win, action, p = {}, progress) {
           let n = i.IndexNumber;
           n <= Math.min(i.IndexNumber + 200, i.IndexNumberEnd ?? i.IndexNumber);
           n++
-        )
-          available.push(i.ParentIndexNumber + ":" + n);
+        ) {
+          const key = i.ParentIndexNumber + ":" + n;
+          available.push(key);
+          episodeIds[key] = i.Id;
+        }
       }
-      return { available };
+      return { available, episodeIds };
     }
     if (action === "wishlistNotify") {
       const { Notification } = require("electron");

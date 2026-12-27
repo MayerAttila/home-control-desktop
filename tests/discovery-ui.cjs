@@ -27,7 +27,16 @@ app
         case "discoverIds":
           return { ids: ["tv:1"], links: { "tv:1": "a".repeat(32) } };
         case "seriesInventory":
-          return { available: ["1:1"] };
+          return { available: ["1:1"], episodeIds: { "1:1": "b".repeat(32) } };
+        case "playItem":
+          return {
+            film: {
+              id: p.id,
+              title: "Próba",
+              position: 610000000,
+              tracks: [{ index: 1, type: "Audio", label: "Magyar" }],
+            },
+          };
         case "wishlistNotify":
           notify++;
           return {};
@@ -105,6 +114,21 @@ app
     await click("Adatlap");
     await wait(
       'document.body.innerText.includes("Hiányzik") && document.body.innerText.includes("Színész") && document.body.innerText.includes("Harmadik")',
+    );
+    await run(
+      "Array.from(document.querySelectorAll('summary')).find(x=>x.innerText.includes('Első')).click()",
+    );
+    await click("Lejátszás");
+    await wait("!!document.querySelector('[aria-label=Kezdés]')");
+    assert.ok(
+      await run(
+        "document.querySelector('[aria-label=Kezdés]').innerText.includes('01:01')",
+      ),
+    );
+    await click("Tévén");
+    await wait("!!document.querySelector('dialog[open]')");
+    await run(
+      "document.querySelector('[aria-label=\"Lejátszó bezárása\"]').click()",
     );
     await click("Listára");
     await wait('document.body.innerText.includes("Elérhető a Jellyfinben")');

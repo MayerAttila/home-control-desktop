@@ -1,8 +1,8 @@
+import { PlayButtons } from "./Playback";
 import { useEffect, useRef, useState } from "react";
 import {
   FiHeart,
   FiFilm,
-  FiPlay,
   FiRefreshCw,
   FiX,
   FiExternalLink,
@@ -52,72 +52,6 @@ function Poster({ film }: { film: Film }) {
     </div>
   );
 }
-function Player({ film }: { film: Film }) {
-  const [failed, fail] = useState(false);
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    let started = false;
-    function report(phase: string) {
-      if (!video || !started) return;
-      void request("progress", {
-        id: film.id,
-        phase,
-        position: Math.floor(video.currentTime * 1e7),
-        paused: video.paused,
-      });
-    }
-    function start() {
-      if (!started) {
-        started = true;
-        report("start");
-      }
-    }
-    function pause() {
-      report("progress");
-    }
-    function stop() {
-      report("stop");
-      started = false;
-    }
-    video.addEventListener("playing", start);
-    video.addEventListener("pause", pause);
-    video.addEventListener("ended", stop);
-    const timer = setInterval(() => {
-      if (!video.paused) report("progress");
-    }, 10000);
-    return () => {
-      clearInterval(timer);
-      stop();
-      video.removeEventListener("playing", start);
-      video.removeEventListener("pause", pause);
-      video.removeEventListener("ended", stop);
-    };
-  }, [film.id]);
-  return (
-    <div>
-      {failed ? (
-        <p className="rounded-xl bg-slate-800 p-4 text-amber-200">
-          Ez a formátum itt nem játszható le. Nyisd meg a Jellyfinben.
-        </p>
-      ) : (
-        <video
-          ref={ref}
-          className="max-h-[55vh] w-full rounded-xl bg-black"
-          src={"hcvideo://library/" + film.id}
-          controls
-          autoPlay
-          onError={() => fail(true)}
-          onLoadedMetadata={(e) => {
-            if (film.position)
-              e.currentTarget.currentTime = film.position / 1e7;
-          }}
-        />
-      )}
-    </div>
-  );
-}
 function Details({
   film,
   close,
@@ -127,7 +61,6 @@ function Details({
   close: () => void;
   favorite: (f: Film) => void;
 }) {
-  const [playing, play] = useState<Film>();
   const [episodes, set] = useState<Reply>();
   const [error, warn] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -140,7 +73,7 @@ function Details({
   }, [film.id]);
   async function open(action: string) {
     const r = await request(action, {
-      id: playing?.id || film.id,
+      id: film.id,
       url: film.trailer,
     });
     warn(r.error || "");
@@ -152,20 +85,18 @@ function Details({
       className="m-auto max-h-[88vh] w-[min(90vw,760px)] overflow-auto rounded-3xl border border-white/10 bg-[#151f2f] p-5 text-slate-100 backdrop:bg-black/70"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">
-          {playing?.title || film.title}
-        </h2>
+        <h2 className="text-xl font-semibold">{film.title}</h2>
         <button className={button} onClick={close} aria-label="Bezárás">
           <FiX />
         </button>
       </div>
-      {playing && <Player film={playing} key={playing.id} />}
+
       <div className="my-4 flex gap-5">
-        {!playing && (
+        {
           <div className="hidden w-36 shrink-0 sm:block">
             <Poster film={film} />
           </div>
-        )}
+        }
         <div className="space-y-3">
           <div className="text-sm text-teal-200">
             {[
@@ -181,12 +112,7 @@ function Details({
             {film.overview || "Nincs elérhető leírás."}
           </p>
           <div className="flex flex-wrap gap-2">
-            {film.type !== "Series" && !playing && (
-              <button className={button} onClick={() => play(film)}>
-                <FiPlay />
-                {film.position ? "Folytatás" : "Lejátszás"}
-              </button>
-            )}
+            {film.type !== "Series" && <PlayButtons id={film.id} />}
             {film.trailer && (
               <button className={button} onClick={() => open("trailer")}>
                 Előzetes
@@ -216,17 +142,15 @@ function Details({
               (!episodes.items?.length
                 ? "Nincs elérhető epizód."
                 : episodes.items.map((e) => (
-                    <button
+                    <div
                       key={e.id}
-                      className={button + " justify-start"}
-                      onClick={() => {
-                        play(e);
-                        dialog.current?.scrollTo(0, 0);
-                      }}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-800 p-3"
                     >
-                      <FiPlay />
-                      {e.title} {e.position > 0 ? "· Folytatás" : ""}
-                    </button>
+                      <span>
+                        {e.title} {e.position > 0 ? "· Folytatás" : ""}
+                      </span>
+                      <PlayButtons compact id={e.id} />
+                    </div>
                   )))}
         </div>
       )}

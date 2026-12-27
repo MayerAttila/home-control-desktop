@@ -1,3 +1,4 @@
+import { PlayButtons } from "../media/Playback";
 import { useEffect, useState } from "react";
 import { request, input, button } from "../media/library";
 import { Artwork } from "./Artwork";
@@ -23,6 +24,7 @@ type Result = {
   info?: Info;
   episodes?: Episode[];
   available?: string[];
+  episodeIds?: Record<string, string>;
 };
 function image(path?: string) {
   return path && /^\/[\w-]+\.jpg$/.test(path)
@@ -38,6 +40,7 @@ export function Details({
   links?: Record<string, string>;
   select: (c: Card) => void;
 }) {
+  const [episodeIds, map] = useState<Record<string, string>>({});
   const [info, set] = useState<Info>(),
     [season, pick] = useState<number>(),
     [episodes, list] = useState<Episode[]>(),
@@ -64,9 +67,13 @@ export function Details({
   useEffect(() => {
     let active = true;
     index(undefined);
+    map({});
     if (tv && id)
       request("seriesInventory", { id }).then((r: Result) => {
-        if (active) index(r.available);
+        if (active) {
+          index(r.available);
+          map(r.episodeIds || {});
+        }
       });
     else if (links && !id) index([]);
     return () => {
@@ -92,6 +99,7 @@ export function Details({
   return (
     <div className="space-y-6 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
       <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+        {!tv && id && <PlayButtons id={id} />}
         {info.date}{" "}
         {info.minutes
           ? " · " + info.minutes + " perc" + (tv ? " / rész" : "")
@@ -203,6 +211,9 @@ export function Details({
                       </span>
                     </span>
                   </summary>
+                  {episodeIds[season + ":" + e.n] && (
+                    <PlayButtons compact id={episodeIds[season + ":" + e.n]} />
+                  )}
                   <div className="mt-3 flex flex-wrap gap-3 text-slate-300">
                     {image(e.still) && (
                       <img
