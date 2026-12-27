@@ -1,10 +1,6 @@
 import { RemotePanel } from "./RemotePanel";
 import { useTelevision } from "./useTelevision";
-import { FiPower, FiTv, FiRefreshCw, FiLink, FiLoader } from "react-icons/fi";
-const controls = [
-  ["wake", "Bekapcsolás", FiPower],
-  ["off", "Kikapcsolás", FiPower],
-] as const;
+import { FiTv, FiRefreshCw, FiLink, FiLoader } from "react-icons/fi";
 export default function Tv({
   remote,
   visible,
@@ -81,31 +77,6 @@ export default function Tv({
               <FiLink />
             )}
           </button>
-
-          {controls.map(([action, label, Icon]) => (
-            <button
-              key={action}
-              disabled={!selected}
-              onClick={() => send(action)}
-              title={label}
-              aria-label={label}
-              className={
-                "flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold " +
-                (action === "off"
-                  ? "bg-rose-400/10 text-rose-300 hover:bg-rose-400/20"
-                  : "bg-teal-300/10 text-teal-300 hover:bg-teal-300/20")
-              }
-            >
-              {busy === action ? (
-                <FiLoader className="animate-spin" />
-              ) : (
-                <Icon />
-              )}
-              <span className="hidden sm:inline">
-                {action === "wake" ? "Be" : "Ki"}
-              </span>
-            </button>
-          ))}
         </div>
         {selected && visible && (
           <RemotePanel key={selected.id} device={selected} remote={remote} />

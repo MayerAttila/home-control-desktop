@@ -6,6 +6,8 @@ import {
   FiChevronRight,
   FiCornerUpLeft,
   FiHome,
+  FiLoader,
+  FiPower,
   FiMinus,
   FiPlus,
   FiVolume2,
@@ -24,6 +26,10 @@ import {
 } from "../../services/desktop";
 import type { useTelevision } from "./useTelevision";
 
+const controls = [
+  ["wake", "Bekapcsolás", FiPower],
+  ["off", "Kikapcsolás", FiPower],
+] as const;
 const directions = [
   ["UP", "Fel", FiChevronUp, "col-start-2"],
   ["LEFT", "Balra", FiChevronLeft, "row-start-2"],
@@ -161,6 +167,32 @@ export function RemotePanel({
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-3xl border border-white/10 bg-[#151f2f] p-4">
+          <div className="mb-2 flex justify-between">
+            {controls.map(([action, label, Icon]) => (
+              <button
+                key={action}
+
+                onClick={() => send(action)}
+                title={label}
+                aria-label={label}
+                className={
+                  "flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold " +
+                  (action === "off"
+                    ? "bg-rose-400/10 text-rose-300 hover:bg-rose-400/20"
+                    : "bg-teal-300/10 text-teal-300 hover:bg-teal-300/20")
+                }
+              >
+                {busy === action ? (
+                  <FiLoader className="animate-spin" />
+                ) : (
+                  <Icon />
+                )}
+                <span className="inline">
+                  {action === "wake" ? "Be" : "Ki"}
+                </span>
+              </button>
+            ))}
+          </div>
           <div className="mx-auto grid size-48 grid-cols-3 grid-rows-3 overflow-hidden rounded-full border border-slate-600 bg-slate-800 shadow-lg">
             {directions.map(([action, label, Icon, pos]) => (
               <button
