@@ -109,6 +109,14 @@ export default function Tv({
             </button>
           ))}
         </div>
+        {selected && (
+          <button
+            className="w-full cursor-pointer rounded-xl border border-violet-400/40 py-2 text-sm text-violet-200 enabled:hover:bg-violet-400/10 disabled:opacity-50"
+            onClick={() => send("jellyfinAddress")}
+          >
+            Jellyfin szervercím küldése a kijelölt mezőbe
+          </button>
+        )}
       </fieldset>
       <p
         role="status"
@@ -123,10 +131,14 @@ export default function Tv({
           : busy
             ? busy === "wake"
               ? "Ébresztés és állapotellenőrzés… Ez akár fél percig is tarthat."
-              : busy === "jellyfin" || busy === "netflix"
-                ? (busy === "netflix" ? "Netflix" : "Jellyfin") +
-                  " indítása… Szükség esetén a tévé is bekapcsol."
-                : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
+              : busy === "jellyfinAddress"
+                ? "Szervercím küldése…"
+                : busy === "jellyfin"
+                  ? "Jellyfin indítása és kapcsolat ellenőrzése… Ha a Connect képernyőt látod, kattints a szervercím mezőjébe."
+                  : busy === "netflix"
+                    ? "Netflix" +
+                      " indítása… Szükség esetén a tévé is bekapcsol."
+                    : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
             : result.error ||
               result.message ||
               (!found.length

@@ -3,6 +3,7 @@ const { isIPv4 } = require("node:net");
 const path = require("node:path");
 const { readPower, wakeAndVerify } = require("./power.cjs");
 const actions = {
+  jellyfinAddress: ["com.webos.applicationManager/getForegroundAppInfo", ""],
   jellyfin: [
     "system.launcher/launch",
     "Jellyfin indítása elfogadva.",
@@ -52,6 +53,7 @@ module.exports = async function control(
   mac,
   Client = LG,
   mediaUrl,
+  reconnectJellyfin = require("./jellyfin.cjs").reconnect,
 ) {
   if (action === "discover")
     return { devices: await require("./discovery.cjs").discover() };
@@ -121,6 +123,9 @@ module.exports = async function control(
         tv.request("ssap://" + uri, data).then(resolve, reject),
       );
     });
+    if (action === "jellyfinAddress")
+      return await reconnectJellyfin(tv, ip, { explicit: true });
+    if (action === "jellyfin") return await reconnectJellyfin(tv, ip);
     if (action === "pair") {
       const info = await Promise.race([
         tv

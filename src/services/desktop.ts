@@ -27,6 +27,7 @@ declare global {
   }
 }
 export type TvAction =
+  | "jellyfinAddress"
   | "netflix"
   | "jellyfin"
   | "pair"
