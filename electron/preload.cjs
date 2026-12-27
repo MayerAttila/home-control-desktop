@@ -14,5 +14,10 @@ contextBridge.exposeInMainWorld("desktop", {
 });
 
 contextBridge.exposeInMainWorld("library", {
+  onProgress: (fn) => {
+    const listener = (_, value) => fn(value);
+    ipcRenderer.on("library:progress", listener);
+    return () => ipcRenderer.removeListener("library:progress", listener);
+  },
   request: (action, payload) => ipcRenderer.invoke("library", action, payload),
 });

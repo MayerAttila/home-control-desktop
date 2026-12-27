@@ -35,7 +35,7 @@ export function BatchEditor({
   );
   const [paths, preview] = useState<Reply["paths"]>();
   const [message, say] = useState("");
-  const [progress, report] = useState("");
+
   const first = rows.find((r) => r.type !== "music");
   const [title, name] = useState(first?.title || ""),
     [season, changeSeason] = useState(String(first?.season ?? 1)),
@@ -64,15 +64,8 @@ export function BatchEditor({
   async function submit() {
     working(true);
     say("");
-    const timer = paths
-      ? setInterval(async () => {
-          const r = await request("importProgress");
-          report(r.message || "");
-        }, 700)
-      : undefined;
     const r = await request(paths ? "import" : "preview", { rows, paths });
-    clearInterval(timer);
-    report("");
+
     working(false);
     if (r.error) {
       say(r.error);
@@ -273,7 +266,9 @@ export function BatchEditor({
         <div className="flex flex-wrap gap-2">
           <button className="rounded-xl bg-teal-300 px-3 py-2 font-semibold text-slate-950">
             {busy
-              ? progress || "Ellenőrzés…"
+              ? paths
+                ? "Importálás…"
+                : "Ellenőrzés…"
               : paths
                 ? "Áthelyezés"
                 : "Előnézet"}

@@ -1,5 +1,5 @@
 const batch = require("./batch.cjs");
-let progress = "";
+
 const { app, safeStorage, dialog, shell } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs/promises");
@@ -264,7 +264,7 @@ async function stream(request) {
     if (r.headers.has(key)) headers.set(key, r.headers.get(key));
   return new Response(r.body, { status: r.status, headers });
 }
-async function library(win, action, p = {}) {
+async function library(win, action, p = {}, progress) {
   try {
     if (["profile", "login", "check", "logout"].includes(action))
       return (await auth(action)) || {};
@@ -288,7 +288,7 @@ async function library(win, action, p = {}) {
       selection = sources;
       return { choices };
     }
-    if (action === "importProgress") return { message: progress };
+
     if (action === "preview" || action === "import") {
       if (moving) throw Error("Import folyamatban.");
       moving = true;
@@ -326,9 +326,10 @@ async function library(win, action, p = {}) {
         });
         if (confirm.response !== 1) return {};
         const result = await batch.execute(plans, (n, total) => {
-          progress = "Importálás · " + n + " / " + total;
+          progress(n - 1, total, path.basename(plans[n - 1].dest));
         });
         for (const key of result.finished) selection.delete(key);
+        progress(result.finished.length, plans.length, "");
         const refreshed =
           result.finished.length &&
           session &&
@@ -337,6 +338,7 @@ async function library(win, action, p = {}) {
             .catch(() => false));
         return {
           finished: result.finished,
+          retained: result.retained.length > 0,
           message: [
             result.finished.length + " / " + plans.length + " fájl importálva.",
             result.retained.length
@@ -350,7 +352,6 @@ async function library(win, action, p = {}) {
         };
       } finally {
         moving = false;
-        progress = "";
       }
     }
     return await browse(action, p);

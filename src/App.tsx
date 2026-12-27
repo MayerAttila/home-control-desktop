@@ -1,3 +1,4 @@
+import { ImportStatus } from "./features/media/ImportStatus";
 import { Library } from "./features/media/MediaLibrary";
 import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
@@ -73,6 +74,7 @@ export default function App() {
         </div>
       </aside>
       <div className="min-w-0 flex-1 p-5 lg:p-8">
+        <ImportStatus />
         <div hidden={tab !== 0}>
           <Dashboard
             remote={remote}

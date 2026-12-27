@@ -1,5 +1,7 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
+  const win = require("electron").BrowserWindow.fromWebContents(wc);
+  const track = require("../media/import-status.cjs")(win, test);
   ipcMain.handle("library", (event, action, payload) => {
     if (
       event.sender !== wc ||
@@ -7,12 +9,15 @@ module.exports = function registerIpc(wc, url, menu, test) {
       wc.getURL() !== url
     )
       throw Error("Invalid sender");
-    if (test)
-      return require("../../tests/library-fixture.cjs")(action, payload);
-    return require("../media/library.cjs").library(
-      require("electron").BrowserWindow.fromWebContents(wc),
-      action,
-      payload,
+    return track(action, payload, (progress) =>
+      test
+        ? require("../../tests/library-fixture.cjs")(action, payload, progress)
+        : require("../media/library.cjs").library(
+            win,
+            action,
+            payload,
+            progress,
+          ),
     );
   });
   const media = require("../media/index.cjs")(wc, test);

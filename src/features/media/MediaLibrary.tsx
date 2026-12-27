@@ -404,15 +404,14 @@ export function Library({ visible }: { visible: boolean }) {
           </div>
         )}
       </header>
-      {visible && (
-        <Storage
-          refresh={() => {
-            update();
-            setTimeout(update, 8000);
-            setTimeout(update, 25000);
-          }}
-        />
-      )}
+      <Storage
+        visible={visible}
+        refresh={() => {
+          update();
+          setTimeout(update, 8000);
+          setTimeout(update, 25000);
+        }}
+      />
       {error && (
         <p role="alert" className="text-amber-200">
           {error}

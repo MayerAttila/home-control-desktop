@@ -8,7 +8,23 @@ const film = {
   overview: "Próba leírás",
   id: "a".repeat(32),
 };
-module.exports = (action) => {
+module.exports = async (action, payload, progress) => {
+  if (action === "preview")
+    return {
+      paths: payload.rows.map((row) => ({
+        source: row.file,
+        dest: "Series/" + row.file,
+      })),
+    };
+  if (action === "import") {
+    progress(0, 2, "Teszt.S01E01.mkv");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    progress(1, 2, "Teszt.S01E02.mkv");
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    return payload.partial
+      ? { finished: ["1"], message: "Teszt hiba" }
+      : { finished: ["1", "2"], message: "Kész" };
+  }
   if (action === "profile") return { name: "Teszt" };
   if (action === "storage")
     return {

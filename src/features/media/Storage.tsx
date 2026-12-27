@@ -3,7 +3,13 @@ import { useEffect, useState } from "react";
 import { FiFolder, FiHardDrive, FiUpload, FiRefreshCw } from "react-icons/fi";
 import { button, request, size, type Choice, type Reply } from "./library";
 
-export function Storage({ refresh }: { refresh: () => void }) {
+export function Storage({
+  refresh,
+  visible,
+}: {
+  visible: boolean;
+  refresh: () => void;
+}) {
   const [stats, show] = useState<Reply>({});
   const [choices, select] = useState<Choice[]>([]);
   const [busy, work] = useState(false);
@@ -13,8 +19,8 @@ export function Storage({ refresh }: { refresh: () => void }) {
     show(await request("storage"));
   }
   useEffect(() => {
-    void read();
-  }, []);
+    if (visible) void read();
+  }, [visible]);
   const folders = stats.folders || [];
   async function pick(action: string) {
     work(true);

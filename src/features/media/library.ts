@@ -31,7 +31,18 @@ export type Choice = {
   season: number;
   episode: number;
 };
+export type ImportState = {
+  revision: number;
+  completed: number;
+  total: number;
+  running: boolean;
+  title: string;
+  file?: string;
+  warning?: boolean;
+  message?: string;
+};
 export type Reply = {
+  status?: ImportState | null;
   error?: string;
   name?: string;
   code?: string;
@@ -48,7 +59,10 @@ export type Reply = {
 };
 declare global {
   interface Window {
-    library: { request: (action: string, payload?: object) => Promise<Reply> };
+    library: {
+      onProgress: (fn: (value: ImportState | null) => void) => () => void;
+      request: (action: string, payload?: object) => Promise<Reply>;
+    };
   }
 }
 export async function request(
