@@ -221,9 +221,6 @@ export function Weather({ visible }: { visible: boolean }) {
               <FiRefreshCw />
             </button>
           )}
-          <span title="Településadatok: GeoNames.org · CC BY 4.0 · legközelebbi település">
-            Open-Meteo
-          </span>
           <button
             className={btn}
             id="weather-place"
@@ -297,6 +294,9 @@ export function Weather({ visible }: { visible: boolean }) {
               Mentett hely törlése
             </button>
           )}
+          <p className="text-xs text-slate-400">
+            Időjárás · Open-Meteo · Települések · GeoNames (CC BY 4.0)
+          </p>
         </fieldset>
       )}
     </div>
