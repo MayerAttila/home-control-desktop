@@ -322,10 +322,58 @@ async function library(win, action, p = {}, progress) {
       }
       return result;
     }
+    if (action === "seriesInventory") {
+      if (!session || !valid(p.id)) return {};
+      const r = await (
+        await api("/Shows/" + p.id + "/Episodes", {
+          userId: session.id,
+          isMissing: false,
+          enableImages: false,
+          fields: "MediaSources",
+        })
+      ).json();
+      const available = [];
+      for (const i of r.Items) {
+        if (
+          i.LocationType === "Virtual" ||
+          i.IsMissing ||
+          !Number.isInteger(i.IndexNumber)
+        )
+          continue;
+        for (
+          let n = i.IndexNumber;
+          n <= Math.min(i.IndexNumber + 200, i.IndexNumberEnd ?? i.IndexNumber);
+          n++
+        )
+          available.push(i.ParentIndexNumber + ":" + n);
+      }
+      return { available };
+    }
+    if (action === "wishlistNotify") {
+      const { Notification } = require("electron");
+      if (
+        Notification.isSupported() &&
+        !win.isFocused() &&
+        typeof p.title === "string"
+      ) {
+        const n = new Notification({
+          title: "Elérhető a Jellyfinben",
+          body: p.title.slice(0, 200),
+        });
+        n.on("click", () => {
+          win.show();
+          win.focus();
+        });
+        n.show();
+      }
+      return {};
+    }
+    if (action === "jetson") return await require("../jetson.cjs")();
     if (action === "discoverIds") {
       if (!session) await auth("profile");
       if (!session) return {};
-      const ids = [];
+      const ids = [],
+        links = {};
       let startIndex = 0;
       while (true) {
         const r = await (
@@ -341,14 +389,16 @@ async function library(win, action, p = {}, progress) {
           })
         ).json();
         for (const i of r.Items)
-          if (i.ProviderIds?.Tmdb)
-            ids.push(
-              (i.Type === "Movie" ? "movie:" : "tv:") + i.ProviderIds.Tmdb,
-            );
+          if (i.ProviderIds?.Tmdb) {
+            const id =
+              (i.Type === "Movie" ? "movie:" : "tv:") + i.ProviderIds.Tmdb;
+            ids.push(id);
+            links[id] = i.Id;
+          }
         startIndex += r.Items.length;
         if (!r.Items.length || startIndex >= r.TotalRecordCount) break;
       }
-      return { ids };
+      return { ids, links };
     }
     if (action === "storage")
       return await files.storage(await files.libraries(root));

@@ -6,14 +6,58 @@ const routes = {
   seriesSoon: "discover/tv",
 };
 async function tmdb(
-  { feed = "trending", query = "", trailer },
+  { feed = "trending", query = "", trailer, detail, season, filters, options },
   token,
   fetcher = fetch,
 ) {
   if (!Object.hasOwn(routes, feed)) throw Error("Hibás lista.");
   let route = routes[feed];
   const params = new URLSearchParams({ language: "hu-HU" });
-  if (trailer) {
+  if (detail) {
+    if (!/^(movie|tv):[1-9]\d{0,9}$/.test(detail))
+      throw Error("Hibás azonosító.");
+    route = detail.replace(":", "/");
+    if (season != null) {
+      if (
+        !detail.startsWith("tv:") ||
+        !Number.isInteger(season) ||
+        season < 0 ||
+        season > 9999
+      )
+        throw Error("Hibás évad.");
+      route += "/season/" + season;
+    } else params.set("append_to_response", "credits,similar");
+  } else if (options) {
+    if (
+      !["movie", "tv"].includes(feed) ||
+      !["genre", "provider"].includes(options)
+    )
+      throw Error("Hibás szűrő.");
+    route =
+      options === "genre"
+        ? "genre/" + feed + "/list"
+        : "watch/providers/" + feed;
+    params.set("watch_region", "HU");
+  } else if (filters && ["movie", "tv"].includes(feed) && !query.trim()) {
+    route = "discover/" + feed;
+    const rules = {
+      year: feed === "movie" ? "primary_release_year" : "first_air_date_year",
+      rating: "vote_average.gte",
+      genre: "with_genres",
+      provider: "with_watch_providers",
+    };
+    for (const [k, v] of Object.entries(filters)) {
+      if (!v) continue;
+      if (!Object.hasOwn(rules, k) || !/^\d{1,6}$/.test(v))
+        throw Error("Hibás szűrő.");
+      params.set(rules[k], v);
+    }
+    if (filters.provider) {
+      params.set("watch_region", "HU");
+      params.set("with_watch_monetization_types", "flatrate");
+    }
+    if (filters.rating) params.set("vote_count.gte", "25");
+  } else if (trailer) {
     if (!/^(movie|tv):[1-9]\d{0,9}$/.test(trailer))
       throw Error("Hibás azonosító.");
     route = trailer.replace(":", "/") + "/videos";
@@ -45,7 +89,29 @@ async function tmdb(
         ? "A TMDB elutasította a kulcsot."
         : "TMDB hiba (" + res.status + ").",
     );
-  const { results } = await res.json();
+  const data = await res.json();
+  if (options)
+    return {
+      filterOptions:
+        options === "genre"
+          ? data.genres
+          : data.results.map((x) => ({
+              id: x.provider_id,
+              name: x.provider_name,
+            })),
+    };
+  if (detail && season != null)
+    return {
+      episodes: data.episodes.map((e) => ({
+        n: e.episode_number,
+        title: e.name,
+        date: e.air_date,
+        summary: e.overview,
+        minutes: e.runtime,
+        still: e.still_path,
+      })),
+    };
+  const results = detail ? data.similar?.results || [] : data.results;
   if (!Array.isArray(results)) throw Error("Hibás TMDB-válasz.");
   if (trailer) {
     const clips = results.filter(
@@ -78,6 +144,29 @@ async function tmdb(
       landscape: x.backdrop_path,
     });
   }
+  if (detail)
+    return {
+      info: {
+        title: data.title || data.name,
+        summary: data.overview,
+        landscape: data.backdrop_path,
+        poster: data.poster_path,
+        genres: data.genres.map((g) => g.name),
+        minutes: data.runtime || data.episode_run_time?.[0],
+        date: data.release_date || data.first_air_date,
+        cast: (data.credits?.cast || []).slice(0, 12).map((x) => ({
+          name: x.name,
+          role: x.character,
+          photo: x.profile_path,
+        })),
+        seasons: (data.seasons || []).map((s) => ({
+          n: s.season_number,
+          title: s.name,
+          count: s.episode_count,
+        })),
+        similar: cards.slice(0, 10),
+      },
+    };
   return { cards, source: "TMDB" };
 }
 module.exports = tmdb;

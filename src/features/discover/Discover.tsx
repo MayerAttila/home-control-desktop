@@ -1,3 +1,5 @@
+import { Details } from "./Details";
+import { FiltersBar, type Filters } from "./Filters";
 import { Tmdb } from "./Tmdb";
 import logo from "./tmdb.svg";
 import { useEffect, useState } from "react";
@@ -27,6 +29,7 @@ type Reply = {
   demo?: boolean;
   cards?: Card[];
   ids?: string[];
+  links?: Record<string, string>;
 };
 const load = (payload: object) =>
   request("discover", payload) as Promise<Reply>;
@@ -39,6 +42,8 @@ export function Discover({ visible }: { visible: boolean }) {
   const [cards, show] = useState<Card[]>(samples),
     [demo, preview] = useState(true),
     [loading, wait] = useState(false);
+  const [filters, filter] = useState<Filters>({}),
+    [links, link] = useState<Record<string, string>>();
   const [ids, library] = useState<string[]>(),
     [index, focus] = useState(0),
     [detail, open] = useState<Card>(),
@@ -48,7 +53,10 @@ export function Discover({ visible }: { visible: boolean }) {
     if (!visible) return;
     let active = true;
     request("discoverIds").then((r: Reply) => {
-      if (active) library(r.ids);
+      if (active) {
+        library(r.ids);
+        link(r.links);
+      }
     });
     return () => {
       active = false;
@@ -61,7 +69,11 @@ export function Discover({ visible }: { visible: boolean }) {
     warn("");
     const timer = setTimeout(
       async () => {
-        const r = await load({ feed, query: feed === "soon" ? "" : q });
+        const r = await load({
+          feed,
+          query: feed === "soon" ? "" : q,
+          filters: Object.values(filters).some(Boolean) ? filters : undefined,
+        });
         if (!active) return;
         configure(!!r.configured);
         if (r.demo || r.error) {
@@ -89,7 +101,17 @@ export function Discover({ visible }: { visible: boolean }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [revision, feed, feed === "soon" ? "" : q, visible]);
+  }, [filters, revision, feed, feed === "soon" ? "" : q, visible]);
+  useEffect(() => {
+    const refresh = () => {
+      request("discoverIds").then((r: Reply) => {
+        library(r.ids);
+        link(r.links);
+      });
+    };
+    if (visible) window.addEventListener("wishlist-ready", refresh);
+    return () => window.removeEventListener("wishlist-ready", refresh);
+  }, [visible]);
   if (!visible) return null;
   const rows = (feed === "saved" ? saved : cards).filter((c) => {
     if (
@@ -106,6 +128,7 @@ export function Discover({ visible }: { visible: boolean }) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
       save(next);
+      window.dispatchEvent(new Event("wishlist-change"));
       tell("");
     } catch {
       tell("Nem sikerült menteni a listát.");
@@ -131,6 +154,7 @@ export function Discover({ visible }: { visible: boolean }) {
             value={q}
             onChange={(e) => {
               reset();
+              filter({});
               search(e.target.value);
             }}
           />
@@ -159,6 +183,7 @@ export function Discover({ visible }: { visible: boolean }) {
             }
             onClick={() => {
               reset();
+              filter({});
               select(k);
               search("");
             }}
@@ -172,6 +197,17 @@ export function Discover({ visible }: { visible: boolean }) {
           {demo ? "Mintakatalógus" : configured ? "TMDB" : "Seerr · TMDB"}
         </span>
       </div>
+      {configured && ["movie", "tv"].includes(feed) && !q && (
+        <FiltersBar
+          key={feed}
+          feed={feed}
+          value={filters}
+          change={(v) => {
+            reset();
+            filter(v);
+          }}
+        />
+      )}
       {error && (
         <p role="alert" className="text-amber-200">
           {error}
@@ -230,6 +266,11 @@ export function Discover({ visible }: { visible: boolean }) {
                     Előzetes
                   </button>
                 )}
+                {!detail && configured && (
+                  <button className={button} onClick={() => open(hero)}>
+                    Adatlap
+                  </button>
+                )}
                 {detail && (
                   <button
                     className={button}
@@ -262,6 +303,18 @@ export function Discover({ visible }: { visible: boolean }) {
               </div>
             )}
           </div>
+          {detail && configured && (
+            <Details
+              key={detail.id}
+              card={detail}
+              links={links}
+              select={(c) => {
+                open(c);
+                tell("");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          )}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5">
             {rows.map((c) => (
               <article key={c.id} className="relative min-w-0">

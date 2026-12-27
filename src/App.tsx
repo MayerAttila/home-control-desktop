@@ -1,3 +1,5 @@
+import { Wishlist } from "./features/discover/Wishlist";
+import { Server } from "./features/server/Server";
 import { Discover } from "./features/discover/Discover";
 import { Downloads } from "./features/downloads/Downloads";
 import { ImportStatus } from "./features/media/ImportStatus";
@@ -6,6 +8,7 @@ import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
 import { useState } from "react";
 import {
+  FiServer,
   FiCompass,
   FiDownload,
   FiPower,
@@ -28,6 +31,7 @@ const pages = [
   ["Mikrofon", FiMic],
   ["Letöltések", FiDownload],
   ["Felfedezés", FiCompass],
+  ["Szerver", FiServer],
 ] as const;
 export default function App() {
   const [tab, open] = useState(0);
@@ -50,7 +54,7 @@ export default function App() {
             <FiPower />
           </button>
         </header>
-        <nav className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-1 md:grid-cols-1 md:gap-2">
+        <nav className="mt-3 grid grid-cols-4 sm:grid-cols-7 gap-1 md:grid-cols-1 md:gap-2">
           {pages.map(([label, Icon], i) => (
             <button
               key={i}
@@ -81,6 +85,8 @@ export default function App() {
       </aside>
       <div className="min-w-0 flex-1 p-5 lg:p-8">
         <ImportStatus />
+        <Wishlist open={() => open(2)} />
+        {tab === 6 && <Server />}
         <Discover visible={tab === 5} />
         <div hidden={tab !== 4}>
           <Downloads visible={tab === 4} />
