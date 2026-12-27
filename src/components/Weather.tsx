@@ -50,6 +50,42 @@ const btn =
   "flex items-center justify-center gap-2 rounded-xl bg-white/10 p-2.5 text-sm hover:bg-white/15";
 export function Weather({ visible }: { visible: boolean }) {
   const [place, select] = useState(saved);
+  const [ipFallback, allowIp] = useState(() =>
+    localStorage.weatherIp === undefined
+      ? desktop.weatherIpDefault
+      : localStorage.weatherIp === "yes",
+  );
+  const [automatic, auto] = useState(
+    () =>
+      (!saved() && localStorage.weatherAuto !== "off") ||
+      saved()?.name === "Jelenlegi hely",
+  );
+  const [locating, locatingNow] = useState(false);
+  useEffect(() => {
+    if (!automatic || !visible) return;
+    let valid = true;
+    async function detect() {
+      if (document.hidden) return;
+      locatingNow(true);
+      try {
+        const p = await desktop.weather("locate", ipFallback);
+        if (valid) {
+          select(p);
+          fail("");
+        }
+      } catch {
+        if (valid) fail("A helymeghatározás sikertelen. Válassz települést.");
+      } finally {
+        if (valid) locatingNow(false);
+      }
+    }
+    void detect();
+    const timer = setInterval(detect, 1800000);
+    return () => {
+      valid = false;
+      clearInterval(timer);
+    };
+  }, [automatic, visible, ipFallback]);
   const [data, set] = useState<Conditions>();
   const [error, fail] = useState("");
   const [open, toggle] = useState(false);
@@ -95,8 +131,12 @@ export function Weather({ visible }: { visible: boolean }) {
       document.removeEventListener("visibilitychange", check);
     };
   }, [place, visible, retry]);
-  function save(p: Place | null) {
-    if (p) localStorage.setItem(key, JSON.stringify(p));
+  function save(p: Place | null, automaticMode = false) {
+    auto(automaticMode);
+    locatingNow(false);
+    localStorage.weatherAuto = automaticMode ? "on" : "off";
+    if (automaticMode) localStorage.removeItem(key);
+    else if (p) localStorage.setItem(key, JSON.stringify(p));
     else localStorage.removeItem(key);
     select(p);
     set(undefined);
@@ -111,7 +151,8 @@ export function Weather({ visible }: { visible: boolean }) {
     notify("");
     list([]);
     try {
-      if (query === undefined) save(await desktop.weather("locate"));
+      if (query === undefined)
+        save(await desktop.weather("locate", ipFallback), true);
       else {
         const results = await desktop.weather("search", query);
         list(results);
@@ -145,7 +186,8 @@ export function Weather({ visible }: { visible: boolean }) {
           )}
           <span className="min-w-0">
             <span className="block truncate font-semibold">
-              {place?.name ?? "Időjárás beállítása"}
+              {place?.name ??
+                (locating ? "Helymeghatározás…" : "Időjárás beállítása")}
             </span>
             <span className="text-xs text-slate-300">
               {!place
@@ -233,8 +275,20 @@ export function Weather({ visible }: { visible: boolean }) {
           </form>
           <p className="text-xs text-slate-300">
             Az Open-Meteo a keresett városnevet vagy a két tizedesre kerekített
-            koordinátákat kapja meg. A kiválasztott helyet ezen a gépen mentjük.
+            koordinátákat kapja meg. A kézzel választott várost ezen a gépen
+            mentjük.
           </p>
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={ipFallback}
+              onChange={(e) => {
+                allowIp(e.target.checked);
+                localStorage.weatherIp = e.target.checked ? "yes" : "no";
+              }}
+            />
+            Ha a Windows nem ad helyet, város becslése IP-cím alapján (ipwho.is)
+          </label>
           {places.map((p, i) => (
             <button
               className={btn + " w-full justify-start"}
@@ -245,9 +299,11 @@ export function Weather({ visible }: { visible: boolean }) {
             </button>
           ))}
           <div role="status">{working ? "Keresés…" : notice}</div>
-          {place && (
+          {(place || automatic) && (
             <button className="text-teal-200" onClick={() => save(null)}>
-              Mentett hely törlése
+              {automatic
+                ? "Automatikus hely kikapcsolása"
+                : "Mentett hely törlése"}
             </button>
           )}
         </fieldset>

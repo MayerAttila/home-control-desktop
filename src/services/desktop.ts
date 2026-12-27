@@ -29,7 +29,8 @@ export type MediaResult = {
 declare global {
   interface Window {
     desktop: {
-      weather(action: "locate"): Promise<Place>;
+      weatherIpDefault: boolean;
+      weather(action: "locate", ipFallback?: boolean): Promise<Place>;
       weather(action: "search", input: string): Promise<Place[]>;
       weather(action: "current", input: Place): Promise<Conditions>;
       media(

@@ -53,6 +53,7 @@ else {
     .whenReady()
     .then(async () => {
       win = new BrowserWindow({
+        backgroundColor: "#0b111b",
         width: 1080,
         height: 790,
         minWidth: 420,
@@ -60,6 +61,13 @@ else {
         autoHideMenuBar: true,
         icon: icon(),
         webPreferences: {
+          additionalArguments:
+            !test &&
+            require("node:fs").existsSync(
+              path.join(app.getPath("userData"), "weather-ip-enabled"),
+            )
+              ? ["--weather-ip-fallback"]
+              : [],
           preload: path.join(__dirname, "preload.cjs"),
           sandbox: true,
           contextIsolation: true,
@@ -85,7 +93,18 @@ else {
       });
       const menu = createTray(show, stop);
       registerIpc(wc, url, menu, test);
-      wc.on("render-process-gone", () => menu(false));
+      let lastRecovery = 0;
+      wc.on("render-process-gone", (_, details) => {
+        menu(false);
+        if (
+          !closing &&
+          details.reason !== "clean-exit" &&
+          Date.now() - lastRecovery > 30000
+        ) {
+          lastRecovery = Date.now();
+          wc.reloadIgnoringCache();
+        }
+      });
       if (dev) wc.on("did-start-loading", () => menu(false));
       await win.loadURL(url);
       if (test) {

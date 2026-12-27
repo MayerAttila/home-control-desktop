@@ -14,6 +14,21 @@ module.exports = async function dashboard(win, run) {
     throw Error("Dashboard status missing");
   };
   await ready();
+  await wait(200);
+  assert(
+    await run(
+      "document.body.innerText.includes('17 °C') && !localStorage.homeWeatherPlace",
+    ),
+  );
+  await run("document.querySelector('#weather-place').click()");
+  await wait(100);
+  await run(
+    "Array.from(document.querySelectorAll('button')).find(b=>b.innerText.includes('Automatikus hely kikapcsolása')).click()",
+  );
+  await win.loadURL(win.webContents.getURL());
+  await ready();
+  assert(await run("document.body.innerText.includes('Időjárás beállítása')"));
+
   await run("document.querySelector('#weather-place').click()");
   await wait(100);
   await run(

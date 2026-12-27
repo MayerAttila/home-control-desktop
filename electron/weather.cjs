@@ -4,14 +4,14 @@ const path = require("node:path");
 async function locate() {
   if (process.platform !== "win32") throw Error("Windows only");
   const script = `
- Add-Type -AssemblyName System.Device
- $watcher=New-Object System.Device.Location.GeoCoordinateWatcher
- try{
- $null=$watcher.TryStart($false,[TimeSpan]::FromSeconds(10))
- $point=$watcher.Position.Location
- if($point.IsUnknown -or $watcher.Permission -ne 'Granted'){exit 1}
+ Add-Type -AssemblyName System.Runtime.WindowsRuntime
+ $geo=[Windows.Devices.Geolocation.Geolocator,Windows.Devices.Geolocation,ContentType=WindowsRuntime]::new()
+ $pos=[Windows.Devices.Geolocation.Geoposition,Windows.Devices.Geolocation,ContentType=WindowsRuntime]
+ $task=([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {$_.Name -eq "AsTask" -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetGenericArguments().Count -eq 1} | Select-Object -First 1).MakeGenericMethod($pos)
+ $op=$geo.GetGeopositionAsync([timespan]::FromMinutes(10),[timespan]::FromSeconds(8))
+ $point=$task.Invoke($null,@($op)).GetAwaiter().GetResult().Coordinate.Point.Position
+ if($null -eq $point){exit 1}
  @{lat=[Math]::Round($point.Latitude,2);lon=[Math]::Round($point.Longitude,2)} | ConvertTo-Json -Compress
- }finally{$watcher.Dispose()}
  `;
   const { stdout } = await exec(
     path.join(
@@ -48,7 +48,21 @@ function coords(lat, lon) {
   return { lat: +lat.toFixed(2), lon: +lon.toFixed(2) };
 }
 async function weather(action, input, get = request) {
-  if (action === "locate") return locate();
+  if (action === "locate") {
+    try {
+      return await locate();
+    } catch (e) {
+      if (input !== true) throw e;
+      const p = await get("https://ipwho.is/", {
+        fields: "success,city,latitude,longitude",
+      });
+      if (!p.success || !p.city) throw Error("Location unavailable");
+      return {
+        ...coords(p.latitude, p.longitude),
+        name: p.city + " (IP-becslés)",
+      };
+    }
+  }
   if (action === "search") {
     if (
       typeof input !== "string" ||
