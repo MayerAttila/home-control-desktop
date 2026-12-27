@@ -2,6 +2,8 @@ module.exports = async function smoke(win, show, stop) {
   const wc = win.webContents;
   const run = (s) => wc.executeJavaScript(s);
   const check = require("node:assert/strict");
+  await require("./dashboard.cjs")(win, run);
+  await run("document.querySelectorAll('nav button')[3].click()");
   const active = () =>
     run("document.querySelector('#mic').innerText.includes('leállítása')");
   check.equal(await active(), false);

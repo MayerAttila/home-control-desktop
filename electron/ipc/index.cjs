@@ -17,6 +17,9 @@ module.exports = function registerIpc(wc, url, menu, test) {
       wc.getURL() !== url
     )
       throw new Error("Invalid sender");
+    if (test && action === "serverStatus") return { online: true };
+    if (test && action === "status")
+      return { online: true, paired: true, volume: 23, appId: "netflix" };
     if (test && action === "discover")
       return {
         devices: [{ ip: "192.168.1.50", id: "demo", name: "Teszt TV" }],

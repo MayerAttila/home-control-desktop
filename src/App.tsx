@@ -1,53 +1,98 @@
 import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
 import { useState } from "react";
-import { FiPower } from "react-icons/fi";
-import { desktop as api } from "./services/desktop";
+import {
+  FiPower,
+  FiHome,
+  FiGrid,
+  FiTv,
+  FiPlayCircle,
+  FiMic,
+} from "react-icons/fi";
+import { desktop } from "./services/desktop";
 import Tv from "./features/television/Tv";
 import { RoomField } from "./features/settings/RoomField";
 import { MicrophonePanel } from "./features/microphone/MicrophonePanel";
 import { useMicrophone } from "./features/microphone/useMicrophone";
-import { Tabs } from "./components/ui/Tabs";
+import { Dashboard } from "./Dashboard";
+const pages = [
+  ["Áttekintés", FiGrid],
+  ["Távirányító", FiTv],
+  ["Média", FiPlayCircle],
+  ["Mikrofon", FiMic],
+] as const;
 export default function App() {
-  const [tab, setTab] = useState(0);
-  const remote = useTelevision({ visible: tab === 1 });
-  const microphone = useMicrophone();
-  const { active, stop } = microphone;
+  const [tab, open] = useState(0);
+  const remote = useTelevision({ visible: tab <= 1 });
+  const mic = useMicrophone();
   return (
-    <main className="mx-auto max-w-[560px] p-7 text-[15px]">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Otthon</h1>
-        <strong
-          className={`rounded-full bg-slate-800 px-3 py-1.5 text-xs ${active ? "text-teal-300" : "text-slate-300"}`}
-        >
-          {active ? "● Mikrofon aktív" : "Mikrofon ki"}
-        </strong>
-      </header>
-      <Tabs
-        labels={["Mikrofon", "TV távirányító", "Média"]}
-        index={tab}
-        onChange={setTab}
-      />
-      <div hidden={tab !== 0}>
-        <RoomField />
-        <MicrophonePanel {...microphone} />
+    <main className="mx-auto max-w-[1320px] text-[15px] md:flex [&_button:enabled]:cursor-pointer [&_button:disabled]:opacity-50 [&_button]:transition-colors">
+      <aside className="border-white/10 bg-[#101825] p-4 md:sticky md:top-0 md:flex md:h-screen md:w-52 md:shrink-0 md:flex-col md:border-r md:py-7">
+        <header className="flex items-center gap-2 font-semibold md:mb-8">
+          <FiHome className="size-9 rounded-xl bg-teal-300 p-2 text-slate-950" />{" "}
+          Home Control
+          <button
+            className="ml-auto md:hidden"
+            aria-label="Kilépés"
+            onClick={() => {
+              mic.stop();
+              desktop.quit();
+            }}
+          >
+            <FiPower />
+          </button>
+        </header>
+        <nav className="mt-3 grid grid-cols-4 gap-1 md:grid-cols-1 md:gap-2">
+          {pages.map(([label, Icon], i) => (
+            <button
+              key={i}
+              aria-pressed={tab === i}
+              className="flex flex-col items-center gap-2 rounded-xl py-3 text-xs font-medium text-slate-400 hover:bg-white/5 aria-pressed:bg-teal-300/10 aria-pressed:text-teal-200 md:flex-row md:gap-3 md:px-4 md:text-sm"
+              onClick={() => open(i)}
+            >
+              <Icon className="size-5" />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-auto hidden space-y-4 px-3 text-sm text-slate-400 md:block">
+          <p className={mic.active ? "text-teal-300" : ""}>
+            {mic.active ? "● Mikrofon aktív" : "○ Mikrofon ki"}
+          </p>
+          <button
+            className="flex items-center gap-2 py-2 hover:text-white"
+            onClick={() => {
+              mic.stop();
+              desktop.quit();
+            }}
+          >
+            <FiPower />
+            Kilépés
+          </button>
+        </div>
+      </aside>
+      <div className="min-w-0 flex-1 p-5 lg:p-8">
+        <div hidden={tab !== 0}>
+          <Dashboard
+            remote={remote}
+            mic={mic}
+            open={open}
+            visible={tab === 0}
+          />
+        </div>
+        <div className="mx-auto max-w-[580px]">
+          <div hidden={tab !== 1}>
+            <Tv remote={remote} />
+          </div>
+          <div hidden={tab !== 2}>
+            <Media selected={remote.selected} openTv={() => open(1)} />
+          </div>
+          <div hidden={tab !== 3}>
+            <RoomField />
+            <MicrophonePanel {...mic} />
+          </div>
+        </div>
       </div>
-      <div hidden={tab !== 1}>
-        <Tv remote={remote} />
-      </div>
-      <div hidden={tab !== 2}>
-        <Media selected={remote.selected} openTv={() => setTab(1)} />
-      </div>
-      <button
-        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl p-3 font-semibold [&_svg]:size-5 text-slate-300 hover:bg-slate-800"
-        onClick={() => {
-          stop();
-          api.quit();
-        }}
-      >
-        <FiPower />
-        Kilépés
-      </button>
     </main>
   );
 }

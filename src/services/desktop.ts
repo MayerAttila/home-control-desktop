@@ -1,5 +1,11 @@
 export type Device = { id: string; ip: string; name: string; mac?: string };
 export type Result = {
+  paired?: boolean;
+  online?: boolean;
+  volume?: number;
+  muted?: boolean;
+  appId?: string;
+  power?: string;
   devices?: Device[];
   mac?: string;
   message?: string;
@@ -27,6 +33,8 @@ declare global {
   }
 }
 export type TvAction =
+  | "status"
+  | "serverStatus"
   | "jellyfinAddress"
   | "netflix"
   | "jellyfin"

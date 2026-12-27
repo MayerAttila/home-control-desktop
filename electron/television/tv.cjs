@@ -57,6 +57,7 @@ module.exports = async function control(
 ) {
   if (action === "discover")
     return { devices: await require("./discovery.cjs").discover() };
+  if (action === "serverStatus") return require("./status.cjs").serverStatus();
   if (busy) return { error: "Várd meg az előző parancs végét." };
   if (
     typeof ip !== "string" ||
@@ -74,6 +75,8 @@ module.exports = async function control(
     learnMac: false,
     handshakeTimeout: 6000,
   };
+  if (action === "status")
+    return require("./status.cjs").status(Client, options);
   busy = true;
   let tv, timer;
   try {

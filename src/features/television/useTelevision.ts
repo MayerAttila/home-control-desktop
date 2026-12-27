@@ -42,19 +42,29 @@ export function useTelevision({ visible }: { visible: boolean }) {
   const selected =
     devices.find((d) => d.id === id) ||
     devices.find((d) => d.ip === saved.find((s) => s.id === id)?.ip);
-  async function refresh() {
+  async function scan(quiet = false) {
     if (scanning || busy) return;
-    setScanning(true);
-    setResult({});
+    if (!quiet) {
+      setScanning(true);
+      setResult({});
+    }
     try {
       const reply = await desktop.tv("discover", "", "");
       setFound(reply.devices || []);
     } catch {
-      setResult({ error: "Nem sikerült elindítani a keresést." });
+      if (!quiet) setResult({ error: "Nem sikerült elindítani a keresést." });
     } finally {
-      setScanning(false);
+      if (!quiet) setScanning(false);
     }
   }
+  const refresh = () => scan();
+  useEffect(() => {
+    if (!visible || busy || scanning) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) void scan(true);
+    }, 90000);
+    return () => clearInterval(timer);
+  }, [visible, busy, scanning]);
   useEffect(() => {
     if (visible) void refresh();
   }, [visible]);
@@ -92,6 +102,9 @@ export function useTelevision({ visible }: { visible: boolean }) {
     scanning,
     refresh,
     send,
-    setId,
+    setId: (value: string) => {
+      localStorage.lgSelected = value;
+      setId(value);
+    },
   };
 }

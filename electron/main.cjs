@@ -53,8 +53,8 @@ else {
     .whenReady()
     .then(async () => {
       win = new BrowserWindow({
-        width: 490,
-        height: 735,
+        width: 1080,
+        height: 790,
         minWidth: 420,
         minHeight: 580,
         autoHideMenuBar: true,
