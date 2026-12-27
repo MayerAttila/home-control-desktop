@@ -52,6 +52,15 @@ module.exports = async function control(
   )
     return { error: "Add meg a TV helyi IPv4-címét." };
   const cache = path.join(dir, "lg-" + ip + ".wake.json");
+  const options = {
+    host: ip,
+    secure: true,
+    verifyCert: "tofu",
+    keyFile: path.join(dir, "lg-" + ip),
+    reconnect: false,
+    learnMac: false,
+    handshakeTimeout: 6000,
+  };
   busy = true;
   let tv, timer;
   try {
@@ -70,10 +79,12 @@ module.exports = async function control(
         return {
           error: "Bekapcsolt tévénél kattints a Kapcsolat ellenőrzése gombra.",
         };
-      await Client.wake(addresses, { address: broadcast(ip) });
-      return {
-        message: "Ébresztőcsomag elküldve. A bekapcsolást a TV-n ellenőrizd.",
-      };
+      return await require("./power.cjs").wakeAndVerify(
+        Client,
+        options,
+        addresses,
+        broadcast(ip),
+      );
     }
     const media = action === "openMedia" && !!mediaUrl;
     if (
@@ -84,15 +95,7 @@ module.exports = async function control(
     const [uri, message, data = {}] = media
       ? ["system.launcher/open", "Lejátszó megnyitva.", { target: mediaUrl }]
       : actions[action];
-    tv = new Client({
-      host: ip,
-      secure: true,
-      verifyCert: "tofu",
-      keyFile: path.join(dir, "lg-" + ip),
-      reconnect: false,
-      learnMac: false,
-      handshakeTimeout: 6000,
-    });
+    tv = new Client(options);
     await new Promise((resolve, reject) => {
       timer = setTimeout(() => reject(new Error("timeout")), 45000);
       tv.on("error", reject);

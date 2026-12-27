@@ -19,6 +19,9 @@ class FakeTV extends EventEmitter {
       };
     calls.push([uri, data]);
   }
+  async getPowerState() {
+    return { state: "on" };
+  }
   async disconnect() {}
   static async wake(mac) {
     calls.push(mac);
@@ -87,3 +90,20 @@ assert.equal(
   "192.168.1.255",
 );
 rmSync(dir, { recursive: true });
+import power from "../electron/television/power.cjs";
+const states = ["standby", "standby", "on"];
+let packets = 0;
+class SlowTV extends FakeTV {
+  static async wake() {
+    packets++;
+  }
+  async getPowerState() {
+    return { state: states.shift() ?? "standby" };
+  }
+}
+const verify = () =>
+  power.wakeAndVerify(SlowTV, {}, [], "broadcast", async () => {});
+assert.ok((await verify()).message);
+assert.equal(packets, 3);
+assert.ok((await verify()).error);
+assert.equal(packets, 6);

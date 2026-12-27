@@ -56,7 +56,8 @@ export default function Tv({
             onChange={(e) => {
               const device = devices.find((d) => d.id === e.target.value);
               setId(e.target.value);
-              if (device) void send("pair", device);
+              if (device && found.some((f) => f.id === device.id))
+                void send("pair", device);
             }}
           >
             <option value="" disabled>
@@ -86,14 +87,14 @@ export default function Tv({
           {controls.map(([action, label, Icon]) => (
             <button
               key={action}
-              disabled={!selected || (action === "wake" && !selected.mac)}
+              disabled={!selected}
               onClick={() => send(action)}
               className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 py-3.5 font-medium enabled:hover:border-teal-300 disabled:cursor-default disabled:opacity-40"
             >
               <Icon
                 className={action === "off" ? "text-rose-300" : "text-teal-300"}
               />
-              {label}
+              {busy === "wake" && action === "wake" ? "Ébresztés…" : label}
             </button>
           ))}
         </div>
@@ -110,7 +111,7 @@ export default function Tv({
           ? "LG tévék keresése a helyi hálózaton…"
           : busy
             ? busy === "wake"
-              ? "Ébresztés…"
+              ? "Ébresztés és állapotellenőrzés… Ez akár fél percig is tarthat."
               : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
             : result.error ||
               result.message ||
