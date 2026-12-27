@@ -50,7 +50,7 @@ const btn =
   "flex items-center justify-center gap-2 rounded-xl bg-white/10 p-2.5 text-sm hover:bg-white/15";
 export function Weather({ visible }: { visible: boolean }) {
   const [place, select] = useState(saved);
-  const [ipFallback, allowIp] = useState(() =>
+  const [ipFallback] = useState(() =>
     localStorage.weatherIp === undefined
       ? desktop.weatherIpDefault
       : localStorage.weatherIp === "yes",
@@ -88,6 +88,13 @@ export function Weather({ visible }: { visible: boolean }) {
   }, [automatic, visible, ipFallback]);
   const [data, set] = useState<Conditions>();
   const [error, fail] = useState("");
+  const [draft, change] = useState<string | null>(null);
+  function toggleEditor() {
+    change(null);
+    list([]);
+    notify("");
+    toggle(!open);
+  }
   const [open, toggle] = useState(false);
   const [places, list] = useState<Place[]>([]);
   const [working, work] = useState(false);
@@ -176,7 +183,7 @@ export function Weather({ visible }: { visible: boolean }) {
           id="weather-place"
           aria-expanded={open}
           className="flex min-w-0 items-center gap-3 text-left hover:text-teal-200"
-          onClick={() => toggle(!open)}
+          onClick={toggleEditor}
         >
           <Icon className="size-6 shrink-0 text-teal-200" />
           {data && (
@@ -227,11 +234,13 @@ export function Weather({ visible }: { visible: boolean }) {
               <FiRefreshCw />
             </button>
           )}
-          <span>Open-Meteo</span>
+          <span title="Településadatok: GeoNames.org · CC BY 4.0 · legközelebbi település">
+            Open-Meteo
+          </span>
           <button
             className={btn}
             aria-label="Hely módosítása"
-            onClick={() => toggle(!open)}
+            onClick={toggleEditor}
           >
             {open ? <FiX /> : <FiMapPin />}
           </button>
@@ -261,6 +270,16 @@ export function Weather({ visible }: { visible: boolean }) {
               minLength={2}
               maxLength={80}
               name="city"
+              value={
+                draft ??
+                (place?.name === "Jelenlegi hely" ? "" : (place?.name ?? ""))
+              }
+              onChange={(e) => {
+                change(e.target.value);
+                list([]);
+                notify("");
+              }}
+              onFocus={(e) => e.target.select()}
               aria-label="Település"
               placeholder="Település neve"
               className="min-w-0 flex-1 rounded-xl bg-black/25 px-3 py-2 outline-teal-300"
@@ -273,22 +292,7 @@ export function Weather({ visible }: { visible: boolean }) {
               Helyem használata
             </button>
           </form>
-          <p className="text-xs text-slate-300">
-            Az Open-Meteo a keresett városnevet vagy a két tizedesre kerekített
-            koordinátákat kapja meg. A kézzel választott várost ezen a gépen
-            mentjük.
-          </p>
-          <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={ipFallback}
-              onChange={(e) => {
-                allowIp(e.target.checked);
-                localStorage.weatherIp = e.target.checked ? "yes" : "no";
-              }}
-            />
-            Ha a Windows nem ad helyet, város becslése IP-cím alapján (ipwho.is)
-          </label>
+
           {places.map((p, i) => (
             <button
               className={btn + " w-full justify-start"}
@@ -299,11 +303,9 @@ export function Weather({ visible }: { visible: boolean }) {
             </button>
           ))}
           <div role="status">{working ? "Keresés…" : notice}</div>
-          {(place || automatic) && (
+          {place && !automatic && (
             <button className="text-teal-200" onClick={() => save(null)}>
-              {automatic
-                ? "Automatikus hely kikapcsolása"
-                : "Mentett hely törlése"}
+              Mentett hely törlése
             </button>
           )}
         </fieldset>

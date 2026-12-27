@@ -22,17 +22,17 @@ module.exports = async function dashboard(win, run) {
   );
   await run("document.querySelector('#weather-place').click()");
   await wait(100);
-  await run(
-    "Array.from(document.querySelectorAll('button')).find(b=>b.innerText.includes('Automatikus hely kikapcsolása')).click()",
+  assert.equal(
+    await run("document.querySelector('input[name=city]').value"),
+    "Mintaváros",
   );
-  await win.loadURL(win.webContents.getURL());
-  await ready();
-  assert(await run("document.body.innerText.includes('Időjárás beállítása')"));
-
-  await run("document.querySelector('#weather-place').click()");
-  await wait(100);
+  assert(
+    !(await run(
+      "document.body.innerText.includes('ipwho.is') || document.body.innerText.includes('Automatikus hely kikapcsolása')",
+    )),
+  );
   await run(
-    "document.querySelector('input[name=city]').value='Teszt';document.querySelector('input[name=city]').form.requestSubmit()",
+    "const city=document.querySelector('input[name=city]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(city,'Teszt');city.dispatchEvent(new Event('input',{bubbles:true}));city.form.requestSubmit()",
   );
   await wait(150);
   await run(
@@ -72,6 +72,10 @@ module.exports = async function dashboard(win, run) {
   assert(await run("document.body.innerText.includes('Tesztváros')"));
   await run("document.querySelector('#weather-place').click()");
   await wait(100);
+  assert.equal(
+    await run("document.querySelector('input[name=city]').value"),
+    "Tesztváros",
+  );
   await run(
     "Array.from(document.querySelectorAll('button')).find(b=>b.innerText.includes('Mentett hely törlése')).click()",
   );

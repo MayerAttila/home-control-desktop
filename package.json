@@ -16,6 +16,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "cities-1000-structured": "^1.0.1",
     "dns-packet": "^5.6.1",
     "koffi": "^3.5.1",
     "lgtv2": "^2.1.1",

@@ -24,10 +24,11 @@ async function locate() {
     ["-NoProfile", "-NonInteractive", "-Command", script],
     { windowsHide: true, timeout: 16000 },
   );
-  return {
-    ...JSON.parse(stdout.replace(/^\uFEFF/, "")),
-    name: "Jelenlegi hely",
-  };
+  const point = JSON.parse(stdout.trim());
+  const name = await require("./city.cjs")(point.lat, point.lon).catch(
+    () => "",
+  );
+  return { ...point, name: name || "Jelenlegi hely" };
 }
 async function request(base, params) {
   const r = await fetch(base + "?" + new URLSearchParams(params), {
@@ -59,7 +60,7 @@ async function weather(action, input, get = request) {
       if (!p.success || !p.city) throw Error("Location unavailable");
       return {
         ...coords(p.latitude, p.longitude),
-        name: p.city + " (IP-becslés)",
+        name: p.city,
       };
     }
   }

@@ -13,7 +13,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
       return action === "search"
         ? [place]
         : action === "locate"
-          ? place
+          ? { ...place, name: "Mintaváros" }
           : { temp: 17, day: true, code: 2, wind: 10, humidity: 60 };
     }
     return require("../weather.cjs")(action, input);
