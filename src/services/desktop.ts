@@ -27,5 +27,14 @@ declare global {
   }
 }
 export type TvAction =
-  "pair" | "discover" | "wake" | "off" | "up" | "down" | "mute" | "sound";
+  | "netflix"
+  | "jellyfin"
+  | "pair"
+  | "discover"
+  | "wake"
+  | "off"
+  | "up"
+  | "down"
+  | "mute"
+  | "sound";
 export const desktop = window.desktop;

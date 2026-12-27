@@ -107,3 +107,32 @@ assert.ok((await verify()).message);
 assert.equal(packets, 3);
 assert.ok((await verify()).error);
 assert.equal(packets, 6);
+for (const [action, id] of [
+  ["jellyfin", "org.jellyfin.webos"],
+  ["netflix", "netflix"],
+]) {
+  calls.length = 0;
+  assert.ok((await send(action)).message);
+  assert.deepEqual(calls, [["ssap://system.launcher/launch", { id }]]);
+  calls.length = 0;
+  class SleepingTV extends FakeTV {
+    async getPowerState() {
+      return { state: calls.length ? "on" : "standby" };
+    }
+  }
+  assert.ok(
+    (
+      await control(
+        dir,
+        action,
+        "192.168.1.51",
+        "AA:BB:CC:DD:EE:FF",
+        SleepingTV,
+      )
+    ).message,
+  );
+  assert.deepEqual(calls, [
+    ["AA:BB:CC:DD:EE:FF"],
+    ["ssap://system.launcher/launch", { id }],
+  ]);
+}

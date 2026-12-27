@@ -1,3 +1,4 @@
+import { SiJellyfin, SiNetflix } from "react-icons/si";
 import { useTelevision } from "./useTelevision";
 import {
   FiPower,
@@ -10,6 +11,8 @@ import {
 const controls = [
   ["wake", "Bekapcsolás", FiPower],
   ["off", "Kikapcsolás", FiPower],
+  ["jellyfin", "Jellyfin", SiJellyfin],
+  ["netflix", "Netflix", SiNetflix],
   ["down", "Halkítás", FiMinus],
   ["up", "Hangosítás", FiPlus],
   ["mute", "Némítás", FiVolumeX],
@@ -92,7 +95,15 @@ export default function Tv({
               className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 py-3.5 font-medium enabled:hover:border-teal-300 disabled:cursor-default disabled:opacity-40"
             >
               <Icon
-                className={action === "off" ? "text-rose-300" : "text-teal-300"}
+                className={
+                  action === "netflix"
+                    ? "text-red-500"
+                    : action === "jellyfin"
+                      ? "text-violet-300"
+                      : action === "off"
+                        ? "text-rose-300"
+                        : "text-teal-300"
+                }
               />
               {busy === "wake" && action === "wake" ? "Ébresztés…" : label}
             </button>
@@ -112,7 +123,10 @@ export default function Tv({
           : busy
             ? busy === "wake"
               ? "Ébresztés és állapotellenőrzés… Ez akár fél percig is tarthat."
-              : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
+              : busy === "jellyfin" || busy === "netflix"
+                ? (busy === "netflix" ? "Netflix" : "Jellyfin") +
+                  " indítása… Szükség esetén a tévé is bekapcsol."
+                : "Kapcsolódás… Hagyd jóvá a kérést a tévén, ha megjelenik."
             : result.error ||
               result.message ||
               (!found.length

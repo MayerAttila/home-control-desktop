@@ -1,7 +1,18 @@
 const LG = require("lgtv2");
 const { isIPv4 } = require("node:net");
 const path = require("node:path");
+const { readPower, wakeAndVerify } = require("./power.cjs");
 const actions = {
+  jellyfin: [
+    "system.launcher/launch",
+    "Jellyfin indítása elfogadva.",
+    { id: "org.jellyfin.webos" },
+  ],
+  netflix: [
+    "system.launcher/launch",
+    "Netflix indítása elfogadva.",
+    { id: "netflix" },
+  ],
   pair: ["audio/getVolume", "Párosítva. A tévé elérhető."],
   up: ["audio/volumeUp", "Hangerő növelve."],
   down: ["audio/volumeDown", "Hangerő csökkentve."],
@@ -64,7 +75,12 @@ module.exports = async function control(
   busy = true;
   let tv, timer;
   try {
-    if (action === "wake") {
+    const launch = action === "jellyfin" || action === "netflix";
+    const state = launch ? await readPower(Client, options) : null;
+    if (
+      action === "wake" ||
+      (launch && ["unreachable", "standby", "off"].includes(state))
+    ) {
       let saved = [];
       try {
         const parsed = JSON.parse(await fs.readFile(cache, "utf8"));
@@ -79,12 +95,13 @@ module.exports = async function control(
         return {
           error: "Bekapcsolt tévénél kattints a Kapcsolat ellenőrzése gombra.",
         };
-      return await require("./power.cjs").wakeAndVerify(
+      const result = await wakeAndVerify(
         Client,
         options,
         addresses,
         broadcast(ip),
       );
+      if (result.error || !launch) return result;
     }
     const media = action === "openMedia" && !!mediaUrl;
     if (
