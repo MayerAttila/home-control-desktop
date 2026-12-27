@@ -1,6 +1,6 @@
 import { RemotePanel } from "./RemotePanel";
 import { useTelevision } from "./useTelevision";
-import { FiPower, FiTv } from "react-icons/fi";
+import { FiPower, FiTv, FiRefreshCw, FiLink, FiLoader } from "react-icons/fi";
 const controls = [
   ["wake", "Bekapcsolás", FiPower],
   ["off", "Kikapcsolás", FiPower],
@@ -25,57 +25,62 @@ export default function Tv({
   } = remote;
   return (
     <section className="mt-0">
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-        <FiTv className="text-teal-300" />
-        LG webOS
-      </h2>
-      <fieldset disabled={!!busy || scanning} className="space-y-3">
-        <div className="rounded-2xl bg-slate-800 p-3">
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <label htmlFor="tv-list">Tévé kiválasztása</label>
-            <button
-              onClick={refresh}
-              className="cursor-pointer font-semibold text-teal-300 hover:underline disabled:opacity-60"
-            >
-              {scanning ? "Keresés…" : "Újrakeresés"}
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <select
-              id="tv-list"
-              disabled={!devices.length}
-              value={selected?.id || ""}
-              className="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 p-2 text-sm focus:outline-teal-300"
-              onChange={(e) => {
-                const device = devices.find((d) => d.id === e.target.value);
-                setId(e.target.value);
-                if (device && found.some((f) => f.id === device.id))
-                  void send("pair", device);
-              }}
-            >
-              <option value="" disabled>
-                {scanning
-                  ? "Tévék keresése…"
-                  : devices.length
-                    ? "Válassz egy tévét"
-                    : "Nem található LG tévé"}
+      <fieldset disabled={!!busy || scanning} className="min-w-0 space-y-3">
+        <div className="flex items-center gap-2 rounded-2xl bg-slate-800 p-2">
+          <h2 className="flex shrink-0 items-center gap-2 px-1 text-sm font-semibold sm:px-2">
+            <FiTv className="size-5 text-teal-300" />
+            <span className="max-sm:sr-only">LG webOS</span>
+          </h2>
+          <select
+            id="tv-list"
+            aria-label="Tévé kiválasztása"
+            title={selected?.name}
+            disabled={!devices.length}
+            value={selected?.id || ""}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm focus:outline-teal-300"
+            onChange={(e) => {
+              const device = devices.find((d) => d.id === e.target.value);
+              setId(e.target.value);
+              if (device && found.some((f) => f.id === device.id))
+                void send("pair", device);
+            }}
+          >
+            <option value="" disabled>
+              {scanning
+                ? "Tévék keresése…"
+                : devices.length
+                  ? "Válassz egy tévét"
+                  : "Nem található LG tévé"}
+            </option>
+            {devices.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name} · {d.ip}
+                {found.some((f) => f.id === d.id) ? "" : " (mentett)"}
               </option>
-              {devices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} · {d.ip}
-                  {found.some((f) => f.id === d.id) ? "" : " (mentett)"}
-                </option>
-              ))}
-            </select>
-            {selected && (
-              <button
-                className="cursor-pointer rounded-xl bg-teal-300 p-2 text-sm font-semibold text-teal-950 hover:bg-teal-200"
-                onClick={() => send("pair")}
-              >
-                Kapcsolat ellenőrzése
-              </button>
+            ))}
+          </select>
+
+          <button
+            title="Újrakeresés"
+            aria-label="Újrakeresés"
+            onClick={refresh}
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white"
+          >
+            <FiRefreshCw className={scanning ? "animate-spin" : ""} />
+          </button>
+          <button
+            disabled={!selected}
+            title="Kapcsolat ellenőrzése"
+            aria-label="Kapcsolat ellenőrzése"
+            onClick={() => send("pair")}
+            className="grid size-9 shrink-0 place-items-center rounded-lg bg-teal-300/10 text-teal-300 hover:bg-teal-300/20"
+          >
+            {busy === "pair" ? (
+              <FiLoader className="animate-spin" />
+            ) : (
+              <FiLink />
             )}
-          </div>
+          </button>
         </div>
         <div className="grid grid-cols-2 gap-3">
           {controls.map(([action, label, Icon]) => (
@@ -94,14 +99,6 @@ export default function Tv({
         </div>
         {selected && visible && (
           <RemotePanel key={selected.id} device={selected} remote={remote} />
-        )}
-        {selected && (
-          <button
-            className="w-full cursor-pointer rounded-xl border border-violet-400/40 py-2 text-sm text-violet-200 enabled:hover:bg-violet-400/10 disabled:opacity-50"
-            onClick={() => send("jellyfinAddress")}
-          >
-            Jellyfin szervercím küldése a kijelölt mezőbe
-          </button>
         )}
       </fieldset>
       <p
