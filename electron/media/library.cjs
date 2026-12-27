@@ -268,6 +268,46 @@ async function library(win, action, p = {}, progress) {
   try {
     if (["profile", "login", "check", "logout"].includes(action))
       return (await auth(action)) || {};
+    if (action === "discover") {
+      const result = await require("./discover.cjs")(p);
+      if (p.trailer) {
+        if (!result.video)
+          return { error: "Ehhez a címhez nincs elérhető előzetes." };
+        await shell.openExternal(
+          "https://www.youtube.com/watch?v=" + result.video,
+        );
+        return {};
+      }
+      return result;
+    }
+    if (action === "discoverIds") {
+      if (!session) await auth("profile");
+      if (!session) return {};
+      const ids = [];
+      let startIndex = 0;
+      while (true) {
+        const r = await (
+          await api("/Items", {
+            userId: session.id,
+            recursive: true,
+            includeItemTypes: "Movie,Series",
+            fields: "ProviderIds",
+            enableImages: false,
+            enableUserData: false,
+            startIndex,
+            limit: 500,
+          })
+        ).json();
+        for (const i of r.Items)
+          if (i.ProviderIds?.Tmdb)
+            ids.push(
+              (i.Type === "Movie" ? "movie:" : "tv:") + i.ProviderIds.Tmdb,
+            );
+        startIndex += r.Items.length;
+        if (!r.Items.length || startIndex >= r.TotalRecordCount) break;
+      }
+      return { ids };
+    }
     if (action === "storage")
       return await files.storage(await files.libraries(root));
     if (action === "pick" || action === "pickFolder") {
