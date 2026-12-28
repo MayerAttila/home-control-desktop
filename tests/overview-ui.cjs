@@ -30,42 +30,45 @@ app
       tracks: [],
     };
     let command;
-    ipcMain.handle("library", (_, a, p) => {
-      switch (a) {
-        case "overview":
-          return { items: [film], resume: [film] };
-        case "nowPlaying":
-          return {
-            title: "Tévés próba",
-            sessionId: "abcd",
-            current: film.id,
-            position: 660000000,
-            duration: 1800000000,
-          };
-        case "cast":
-          command = p;
-          return {};
-        case "discover":
-          return {
-            next: {
-              title: "Premierepizód",
-              date: "2099-01-01",
-              episode: 2,
-              season: 1,
-            },
-          };
-        case "playItem":
-          return { film };
-        default:
-          return {};
-      }
-    });
+    ipcMain.handle(
+      "library",
+      require("./personal-fixture.cjs")((_, a, p) => {
+        switch (a) {
+          case "overview":
+            return { items: [film], resume: [film] };
+          case "nowPlaying":
+            return {
+              title: "Tévés próba",
+              sessionId: "abcd",
+              current: film.id,
+              position: 660000000,
+              duration: 1800000000,
+            };
+          case "cast":
+            command = p;
+            return {};
+          case "discover":
+            return {
+              next: {
+                title: "Premierepizód",
+                date: "2099-01-01",
+                episode: 2,
+                season: 1,
+              },
+            };
+          case "playItem":
+            return { film };
+          default:
+            return {};
+        }
+      }),
+    );
     ipcMain.handle("tv", (_, a) =>
       a === "discover"
         ? { devices: [{ ip: "192.168.1.20", id: "tv", name: "Nappali tévé" }] }
         : { online: true, volume: 22, appId: "org.jellyfin.webos" },
     );
-    ipcMain.handle("downloads", () => ({offline:true}));
+    ipcMain.handle("downloads", () => ({ offline: true }));
     ipcMain.handle("media", () => ({}));
     ipcMain.handle("weather", () => ({}));
     ipcMain.on("state", () => {});

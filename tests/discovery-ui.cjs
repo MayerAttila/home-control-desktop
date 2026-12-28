@@ -23,69 +23,75 @@ app
     let filtered = false,
       notify = 0;
     ipcMain.handle("downloads", () => ({ offline: true }));
-    ipcMain.handle("library", (_, a, p) => {
-      switch (a) {
-        case "discoverIds":
-          return { ids: ["tv:1"], links: { "tv:1": "a".repeat(32) } };
-        case "seriesInventory":
-          return { available: ["1:1"], episodeIds: { "1:1": "b".repeat(32) } };
-        case "playItem":
-          return {
-            film: {
-              id: p.id,
-              title: "Próba",
-              position: 610000000,
-              tracks: [{ index: 1, type: "Audio", label: "Magyar" }],
-            },
-          };
-        case "wishlistNotify":
-          notify++;
-          return {};
-        case "jetson":
-          return {
-            server: {
-              cpu: 32,
-              total: 0,
-              free: 0,
-              uptime: 160,
-              memory: 32,
-              services: [
-                { online: true },
-                { online: false },
-                { online: false },
-              ],
-            },
-          };
-        case "discover":
-          if (p.options) return { filterOptions: [{ id: 2, name: "Dráma" }] };
-          if (p.season != null)
+    ipcMain.handle(
+      "library",
+      require("./personal-fixture.cjs")((_, a, p) => {
+        switch (a) {
+          case "discoverIds":
+            return { ids: ["tv:1"], links: { "tv:1": "a".repeat(32) } };
+          case "seriesInventory":
             return {
-              episodes: [
-                { n: 1, date: "2020-01-02", title: "Első" },
-                { n: 2, date: "2020-01-09", title: "Második" },
-                { n: 3, date: "2099-01-01", title: "Harmadik" },
-              ],
+              available: ["1:1"],
+              episodeIds: { "1:1": "b".repeat(32) },
             };
-          if (p.detail)
+          case "playItem":
             return {
-              info: {
-                genres: ["Dráma"],
-                cast: [{ name: "Színész" }],
-                seasons: [{ n: 1, title: "Első évad", count: 3 }],
-                similar: [{ title: "Hasonló", id: "tv:5" }],
+              film: {
+                id: p.id,
+                title: "Próba",
+                position: 610000000,
+                tracks: [{ index: 1, type: "Audio", label: "Magyar" }],
               },
             };
-          if (p.filters?.genre === "2") filtered = true;
-          return {
-            configured: true,
-            cards: [
-              { title: "Próba", id: "tv:1", year: "2020", summary: "Teszt" },
-            ],
-          };
-        default:
-          return {};
-      }
-    });
+          case "wishlistNotify":
+            notify++;
+            return {};
+          case "jetson":
+            return {
+              server: {
+                cpu: 32,
+                total: 0,
+                free: 0,
+                uptime: 160,
+                memory: 32,
+                services: [
+                  { online: true },
+                  { online: false },
+                  { online: false },
+                ],
+              },
+            };
+          case "discover":
+            if (p.options) return { filterOptions: [{ id: 2, name: "Dráma" }] };
+            if (p.season != null)
+              return {
+                episodes: [
+                  { n: 1, date: "2020-01-02", title: "Első" },
+                  { n: 2, date: "2020-01-09", title: "Második" },
+                  { n: 3, date: "2099-01-01", title: "Harmadik" },
+                ],
+              };
+            if (p.detail)
+              return {
+                info: {
+                  genres: ["Dráma"],
+                  cast: [{ name: "Színész" }],
+                  seasons: [{ n: 1, title: "Első évad", count: 3 }],
+                  similar: [{ title: "Hasonló", id: "tv:5" }],
+                },
+              };
+            if (p.filters?.genre === "2") filtered = true;
+            return {
+              configured: true,
+              cards: [
+                { title: "Próba", id: "tv:1", year: "2020", summary: "Teszt" },
+              ],
+            };
+          default:
+            return {};
+        }
+      }),
+    );
     for (const a of ["tv", "media", "weather"]) ipcMain.handle(a, () => ({}));
     ipcMain.on("state", () => {});
     await w.loadFile(path.resolve("dist/index.html"));

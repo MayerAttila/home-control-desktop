@@ -1,3 +1,4 @@
+import { useReleases } from "../calendar/Releases";
 import { Versions } from "../releases/Versions";
 import { Details } from "./Details";
 import { FiltersBar, type Filters } from "./Filters";
@@ -14,7 +15,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import { request, button, input } from "../media/library";
-import { samples, savedCards, storageKey, type Card } from "./catalog";
+import { samples, type Card } from "./catalog";
 import { Artwork } from "./Artwork";
 const feeds = {
   trending: "Felkapott",
@@ -40,8 +41,8 @@ export function Discover({ visible }: { visible: boolean }) {
   const [managed, setManaged] = useState(false);
   const [configured, configure] = useState(false),
     [revision, reload] = useState(0);
-  const [saved, save] = useState(savedCards),
-    [feed, select] = useState<Feed>("trending"),
+  const { cards: saved, save } = useReleases();
+  const [feed, select] = useState<Feed>("trending"),
     [q, search] = useState("");
   const [cards, show] = useState<Card[]>(samples),
     [demo, preview] = useState(true),
@@ -120,16 +121,8 @@ export function Discover({ visible }: { visible: boolean }) {
   });
   const hero = detail || rows[index % rows.length];
   const marked = (c: Card) => saved.some((s) => s.id === c.id);
-  function toggle(c: Card) {
-    const next = marked(c) ? saved.filter((s) => s.id !== c.id) : [c, ...saved];
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      save(next);
-      window.dispatchEvent(new Event("wishlist-change"));
-      tell("");
-    } catch {
-      tell("Nem sikerült menteni a listát.");
-    }
+  async function toggle(c: Card) {
+    tell(await save(c, !marked(c)));
   }
   function reset() {
     focus(0);

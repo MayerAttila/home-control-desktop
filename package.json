@@ -42,7 +42,7 @@
       "output": "release"
     },
     "extraResources": [
-      { "from": "../../services/media/jellyfin", "to": "jellyfin", "filter": ["service.cjs", "http.cjs", "cast.cjs"] },
+      { "from": "../../services/media/jellyfin", "to": "jellyfin", "filter": ["service.cjs", "http.cjs", "cast.cjs", "personal.cjs"] },
       { "from": "../../services/media/catalog", "to": "catalog", "filter": ["catalog.cjs", "tmdb.cjs", "discover.cjs"] }
     ],
     "files": [

@@ -84,6 +84,9 @@ export function Calendar({ discover }: { discover: () => void }) {
     move,
     enabled,
     toggle,
+    available,
+    toggleAvailable,
+    owner,
     loading,
     note,
     refresh,
@@ -120,7 +123,7 @@ export function Calendar({ discover }: { discover: () => void }) {
     <section className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Megjelenési naptár</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             className={icon}
             title="Frissítés"
@@ -130,7 +133,21 @@ export function Calendar({ discover }: { discover: () => void }) {
           >
             <FiRefreshCw className={loading ? "animate-spin" : ""} />
           </button>
-          <button className={button} aria-pressed={enabled} onClick={toggle}>
+          <button
+            className={button}
+            disabled={!owner}
+            aria-pressed={available}
+            onClick={toggleAvailable}
+          >
+            {available ? <FiBell /> : <FiBellOff />}Jellyfin-értesítések{" "}
+            {available ? "be" : "ki"}
+          </button>
+          <button
+            className={button}
+            disabled={!owner}
+            aria-pressed={enabled}
+            onClick={toggle}
+          >
             {enabled ? <FiBell /> : <FiBellOff />}Premierértesítések{" "}
             {enabled ? "be" : "ki"}
           </button>

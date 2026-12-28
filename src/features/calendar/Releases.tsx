@@ -3,10 +3,11 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from "react";
 import { FiBell, FiX } from "react-icons/fi";
-import { savedCards, type Card } from "../discover/catalog";
+import { storageKey, type Card } from "../discover/catalog";
 import { request } from "../media/library";
 
 export function dayKey(date = new Date()) {
@@ -17,16 +18,6 @@ export function monthAt(key: string, offset = 0) {
   return dayKey(new Date(y, m - 1 + offset, 1, 12)).slice(0, 7);
 }
 type Air = { date: string; season: number; episode: number; title: string };
-type Data = {
-  error?: string;
-  offline?: boolean;
-  next?: Air | null;
-  last?: Air | null;
-  premiere?: string;
-  local?: boolean;
-  seasons?: { n: number; date?: string }[];
-  episodes?: { date?: string; n: number; title: string }[];
-};
 export type Release = {
   key: string;
   date: string;
@@ -34,39 +25,91 @@ export type Release = {
   air?: Air;
   local?: boolean;
 };
-const cache = new Map<string, { time: number; result: Promise<Data> }>();
-function fetchData(id: string, season?: number) {
-  const key = id + ":" + season;
-  const old = cache.get(key);
-  if (old && Date.now() - old.time < 3600000) return old.result;
-  const result: Promise<Data> = request(
-    "discover",
-    season == null ? { detail: id, upcoming: true } : { detail: id, season },
-  );
-  cache.set(key, { time: Date.now(), result });
-  result.then((r) => {
-    if ((r.error || r.offline) && cache.get(key)?.result === result)
-      cache.delete(key);
-  });
-  return result;
-}
-type Model = {
-  events: Release[];
+type Alert = {
+  key: string;
+  kind: "enabled" | "available";
+  day: string;
+  title: string;
+};
+type State = {
+  owner: string;
   today: string;
-  month: string;
-  move: (m: string) => void;
+  cards: Card[];
+  events: Release[];
+  alerts: Alert[];
+  fresh: string[];
+  enabled: boolean;
+  available: boolean;
   loading: boolean;
   note: string;
-  refresh: () => void;
-  enabled: boolean;
-  toggle: () => void;
+  migrated?: boolean;
+  error?: string;
+};
+const empty: State = {
+  owner: "",
+  today: dayKey(),
+  cards: [],
+  events: [],
+  alerts: [],
+  fresh: [],
+  enabled: false,
+  available: false,
+  loading: true,
+  note: "",
+};
+type Model = State & {
+  month: string;
+  move: (month: string) => void;
   count: number;
+  refresh: () => void;
+  toggle: () => void;
+  toggleAvailable: () => void;
+  save: (card: Card, add: boolean) => Promise<string>;
+  dismiss: (kind: Alert["kind"]) => void;
 };
 const Context = createContext<Model | null>(null);
 export function useReleases() {
   return useContext(Context)!;
 }
 const pref = "hc.release-notifications";
+async function migrate(owner: string, call: (p: object) => Promise<State>) {
+  const pin = "hc.personal.owner",
+    done = "hc.personal.migrated";
+  if (localStorage.getItem(done)) return;
+  const day = dayKey(),
+    sentKey = "hc.notified." + day;
+  if (
+    ![storageKey, pref, "hc.wishlist.seen", sentKey].some(
+      (k) => localStorage.getItem(k) !== null,
+    )
+  )
+    return;
+  if (!localStorage.getItem(pin)) localStorage.setItem(pin, owner);
+  if (localStorage.getItem(pin) !== owner) return;
+  const list = (k: string) => {
+    const a = JSON.parse(localStorage.getItem(k) || "[]");
+    if (!Array.isArray(a)) throw Error();
+    return a;
+  };
+  const cards: Card[] = list(storageKey);
+  const result = await call({
+    op: "migrate",
+    cards,
+    enabled: localStorage.getItem(pref) !== "off",
+    day,
+    sent: list(sentKey),
+    seen: list("hc.wishlist.seen"),
+  });
+  if (!result.migrated) throw Error();
+  const check = await call({ op: "get" });
+  if (
+    check.owner !== owner ||
+    !check.migrated ||
+    !cards.every((c) => check.cards.some((x) => x.id === c.id))
+  )
+    throw Error();
+  localStorage.setItem(done, owner);
+}
 export function Releases({
   children,
   open,
@@ -74,182 +117,135 @@ export function Releases({
   children: ReactNode;
   open: () => void;
 }) {
-  const [today, date] = useState(() => dayKey()),
+  const [state, set] = useState(empty),
     [month, move] = useState(() => monthAt(dayKey()));
-  const [events, set] = useState<Release[]>([]),
-    [note, tell] = useState(""),
-    [loading, wait] = useState(true),
-    [version, reload] = useState(0);
-  const [enabled, enable] = useState(
-      () => localStorage.getItem(pref) !== "off",
-    ),
-    [notice, announce] = useState("");
-  const [count, total] = useState(0);
-  function refresh() {
-    cache.clear();
-    reload((n) => n + 1);
-  }
+  const submit = useRef<(p: object) => Promise<string>>(
+    async () => "Csatlakoztasd a Jellyfin-profilodat.",
+  );
   useEffect(() => {
-    const change = () => reload((n) => n + 1);
-    const tick = () => {
-      const now = dayKey();
-      if (now !== today) {
-        if (month === monthAt(today)) move(monthAt(now));
-        date(now);
-        cache.clear();
-      }
-    };
-    const clock = setInterval(tick, 60000),
-      update = setInterval(change, 3600000);
-    window.addEventListener("wishlist-change", change);
-    window.addEventListener("tmdb-change", refresh);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(clock);
-      clearInterval(update);
-      window.removeEventListener("wishlist-change", change);
-      window.removeEventListener("tmdb-change", refresh);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [today, month]);
-  useEffect(() => {
-    let active = true;
-    const cards = savedCards().filter((c) =>
-      /^(movie|tv):[1-9]\d{0,9}$/.test(c.id),
-    );
-    total(cards.length);
-    wait(true);
-    const collected = new Map<string, Release>();
-    let offline = false,
-      failed = 0;
-    const queue = [...cards];
-    async function worker() {
-      while (active && queue.length && !offline) {
-        const card = queue.shift()!;
-        const data = await fetchData(card.id);
-        if (!active) return;
-        if (data.offline) {
-          offline = true;
-          return;
-        }
-        if (data.error) {
-          failed++;
-          continue;
-        }
-        if (data.premiere)
-          collected.set(card.id, {
-            key: card.id,
-            date: data.premiere,
-            card,
-            local: data.local,
-          });
-        if (!card.id.startsWith("tv:")) continue;
-        function add(air?: Air | null) {
-          if (!air?.date) return;
-          const key = card.id + ":" + air.season + ":" + air.episode;
-          collected.set(key, { key, date: air.date, card, air });
-        }
-        add(data.next);
-        add(data.last);
-        const seasons = (data.seasons || [])
-          .filter((s) => s.n > 0 && s.date)
-          .sort((a, b) => a.date!.localeCompare(b.date!));
-        const wanted = new Set<number>();
-        for (const m of new Set([month, monthAt(today)])) {
-          for (const [i, s] of seasons.entries()) {
-            const start = s.date!.slice(0, 7),
-              end = seasons[i + 1]?.date?.slice(0, 7);
-            if (start <= m && (!end || end >= m)) wanted.add(s.n);
-          }
-          for (const air of [data.last, data.next])
-            if (air?.date.startsWith(m)) wanted.add(air.season);
-        }
-        for (const n of wanted) {
-          if (!active) return;
-          const r = await fetchData(card.id, n);
-          if (r.error) {
-            failed++;
-            continue;
-          }
-          for (const ep of r.episodes || [])
-            if (ep.date)
-              add({ season: n, episode: ep.n, title: ep.title, date: ep.date });
-        }
+    let alive = true,
+      owner = "",
+      timer = 0,
+      afterImport = 0,
+      queue = Promise.resolve("");
+    const call = (p: object) =>
+      request("personal", { owner, month, ...p }) as Promise<State>;
+    function apply(r: State) {
+      if (!alive || r.owner !== owner || !r.cards) return;
+      set(r);
+      for (const kind of ["enabled", "available"] as const) {
+        const fresh = r.alerts.filter(
+          (a) => a.kind === kind && r.fresh.includes(a.key),
+        );
+        if (!fresh.length) continue;
+        if (kind === "available")
+          window.dispatchEvent(new Event("wishlist-ready"));
+        void request(kind === "enabled" ? "releaseNotify" : "wishlistNotify", {
+          owner,
+          title: fresh
+            .map((a) => a.title)
+            .join(", ")
+            .slice(0, 200),
+        });
       }
     }
-    Promise.all([worker(), worker()]).then(() => {
-      if (!active) return;
-      const rows = [...collected.values()].sort(
-        (a, b) =>
-          a.date.localeCompare(b.date) ||
-          a.card.title.localeCompare(b.card.title, "hu") ||
-          (a.air?.episode || 0) - (b.air?.episode || 0),
-      );
-      set(rows);
-      wait(false);
-      tell(
-        offline
-          ? "A naptárhoz csatlakoztasd a TMDB-t a Felfedezés oldalon."
-          : failed
-            ? "Néhány megjelenési dátumot nem sikerült frissíteni."
-            : "",
-      );
+    async function sync(p: object) {
+      if (!alive) return "";
+      clearTimeout(timer);
+      let delay = 30000;
+      try {
+        if (!owner) {
+          const profile = await request("profile");
+          if (!alive) return "";
+          if (!profile.active)
+            throw Error(
+              profile.error || "Csatlakoztasd a Jellyfin-profilodat.",
+            );
+          owner = profile.active;
+          try {
+            await migrate(owner, async (input) => {
+              const r = await call(input);
+              apply(r);
+              return r;
+            });
+          } catch {
+            owner = "";
+            throw Error(
+              "A régi lista átvétele nem sikerült. Az eredeti mentés megmaradt.",
+            );
+          }
+        }
+        if (!alive) return "";
+        const r = await call(p);
+        if (r.error || !r.cards || r.owner !== owner)
+          throw Error(r.error || "A lista nem érhető el.");
+        apply(r);
+        if (r.loading) delay = 650;
+        if (month === monthAt(state.today) && month !== monthAt(r.today))
+          move(monthAt(r.today));
+        return "";
+      } catch (e) {
+        const note = e instanceof Error ? e.message : "A lista nem érhető el.";
+        if (alive) set((s) => ({ ...s, loading: false, note }));
+        return note;
+      } finally {
+        if (alive) timer = window.setTimeout(() => send({ op: "get" }), delay);
+      }
+    }
+    function send(p: object) {
+      return (queue = queue.then(() => sync(p)));
+    }
+    submit.current = send;
+    void send({ op: "get" });
+    const refresh = () => void send({ op: "refresh" });
+    const off = window.library.onProgress((s) => {
+      if (s && !s.running && s.completed) {
+        clearTimeout(afterImport);
+        afterImport = window.setTimeout(refresh, 15000);
+      }
     });
+    window.addEventListener("tmdb-change", refresh);
     return () => {
-      active = false;
+      alive = false;
+      off();
+      clearTimeout(afterImport);
+      clearTimeout(timer);
+      window.removeEventListener("tmdb-change", refresh);
     };
-  }, [month, version, today]);
-  useEffect(() => {
-    if (!enabled || loading) return;
-    const key = "hc.notified." + today;
-    let seen: string[] = [];
-    try {
-      const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-      if (Array.isArray(parsed)) seen = parsed;
-    } catch {}
-    const fresh = events.filter(
-      (e) => e.date === today && !seen.includes(e.key),
-    );
-    if (!fresh.length) return;
-    const message =
-      fresh
-        .slice(0, 3)
-        .map(
-          (e) =>
-            e.card.title +
-            (e.air ? " · S" + e.air.season + " E" + e.air.episode : ""),
-        )
-        .join(", ") + (fresh.length > 3 ? " +" + (fresh.length - 3) : "");
-    try {
-      localStorage.setItem(
-        key,
-        JSON.stringify([...seen, ...fresh.map((e) => e.key)]),
-      );
-      for (const k of Object.keys(localStorage))
-        if (k.startsWith("hc.notified.") && k !== key)
-          localStorage.removeItem(k);
-    } catch {}
-    announce(message);
-    void request("releaseNotify", { title: message });
-  }, [events, enabled, loading, today]);
-  function toggle() {
-    localStorage.setItem(pref, enabled ? "off" : "on");
-    enable(!enabled);
-    announce("");
+  }, [month, state.today]);
+  const { today, enabled, available, alerts } = state;
+  function dismiss(kind: Alert["kind"]) {
+    void submit.current({
+      op: "read",
+      keys: alerts.filter((a) => a.kind === kind).map((a) => a.key),
+    });
   }
+  const notice = alerts
+    .filter((a) => a.kind === "enabled")
+    .map((a) => a.title)
+    .join(", ");
   return (
     <Context.Provider
       value={{
-        events,
-        today,
+        ...state,
         month,
         move,
-        loading,
-        note,
-        refresh,
-        enabled,
-        toggle,
-        count,
+        count: state.cards.length,
+        dismiss,
+        toggle: () =>
+          void submit.current({
+            op: "settings",
+            key: "enabled",
+            value: !enabled,
+          }),
+        toggleAvailable: () =>
+          void submit.current({
+            op: "settings",
+            key: "available",
+            value: !available,
+          }),
+        refresh: () => void submit.current({ op: "refresh" }),
+        save: (card, add) => submit.current({ op: "save", card, add }),
       }}
     >
       {notice && (
@@ -260,14 +256,17 @@ export function Releases({
             onClick={() => {
               move(monthAt(today));
               open();
-              announce("");
+              dismiss("enabled");
             }}
           >
-            Mai premierek · {notice}
+            {alerts.some((a) => a.kind === "enabled" && a.day !== today)
+              ? "Premierek"
+              : "Mai premierek"}{" "}
+            · {notice}
           </button>
           <button
             aria-label="Premierértesítés bezárása"
-            onClick={() => announce("")}
+            onClick={() => dismiss("enabled")}
           >
             <FiX />
           </button>

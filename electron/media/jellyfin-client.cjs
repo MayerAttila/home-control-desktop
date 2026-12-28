@@ -64,7 +64,15 @@ async function start() {
       reject(Error("A helyi Media szolgáltatás leállt."));
     });
     child.on("message", async (msg) => {
-      if (msg.port) {
+      if (msg.lookup) {
+        let result;
+        try {
+          result = await require("./catalog-client.cjs")("discover", msg.query);
+        } catch {
+          result = { offline: true };
+        }
+        if (child.pid) child.postMessage({ lookup: msg.lookup, result });
+      } else if (msg.port) {
         clearTimeout(timer);
         const origin = "http://127.0.0.1:" + msg.port;
         resolve(
@@ -80,7 +88,7 @@ async function start() {
         child.postMessage({ id: msg.id, ok });
       }
     });
-    child.postMessage({ initial, key });
+    child.postMessage({ initial, key, dir: path.join(dir, "media-state") });
   });
 }
 function connect() {

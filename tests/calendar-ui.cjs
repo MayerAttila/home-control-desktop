@@ -22,34 +22,37 @@ app
     const run = (s) => w.webContents.executeJavaScript(s);
     const date = new Date().toLocaleDateString("sv-SE");
     let notified = 0;
-    ipcMain.handle("library", (_, a, p) => {
-      if (a === "releaseNotify") {
-        notified++;
-        return {};
-      }
-      if (a !== "discover") return {};
-      if (p.season != null)
+    ipcMain.handle(
+      "library",
+      require("./personal-fixture.cjs")((_, a, p) => {
+        if (a === "releaseNotify") {
+          notified++;
+          return {};
+        }
+        if (a !== "discover") return {};
+        if (p.season != null)
+          return {
+            episodes: [
+              { date, n: 1, title: "Első" },
+              { date, n: 2, title: "Második" },
+            ],
+          };
+        if (!p.upcoming)
+          return {
+            info: {
+              seasons: [{ n: 2, title: "Második évad", count: 2 }],
+              genres: [],
+              cast: [],
+              similar: [],
+            },
+          };
+        if (p.detail === "movie:1") return { premiere: date, local: true };
         return {
-          episodes: [
-            { date, n: 1, title: "Első" },
-            { date, n: 2, title: "Második" },
-          ],
+          next: { date, season: 2, episode: 1, title: "Első" },
+          seasons: [{ n: 2, date }],
         };
-      if (!p.upcoming)
-        return {
-          info: {
-            seasons: [{ n: 2, title: "Második évad", count: 2 }],
-            genres: [],
-            cast: [],
-            similar: [],
-          },
-        };
-      if (p.detail === "movie:1") return { premiere: date, local: true };
-      return {
-        next: { date, season: 2, episode: 1, title: "Első" },
-        seasons: [{ n: 2, date }],
-      };
-    });
+      }),
+    );
     for (const action of ["media", "tv", "weather"])
       ipcMain.handle(action, () => ({}));
     ipcMain.on("state", () => {});
@@ -64,11 +67,21 @@ app
       run(
         `[...document.querySelectorAll("button")].find(b=>b.offsetWidth&&(b.innerText.trim()===${JSON.stringify(label)}||b.getAttribute("aria-label")===${JSON.stringify(label)})).click()`,
       );
+    ipcMain.handle("downloads", () => ({ offline: true }));
     await w.loadFile(path.resolve("dist/index.html"));
     await run(
-      `localStorage.setItem("hc.discover.v1",JSON.stringify([{id:"tv:5",title:"Sorozat"},{id:"movie:1",title:"Film"}])); window.dispatchEvent(new Event("wishlist-change"))`,
+      `localStorage.setItem("hc.discover.v1",JSON.stringify([{id:"tv:5",title:"Sorozat"},{id:"movie:1",title:"Film"}])); `,
     );
+    await w.loadFile(path.resolve("dist/index.html"));
     await wait('document.body.innerText.includes("Mai premierek")');
+    assert.equal(
+      await run('localStorage.getItem("hc.personal.migrated")'),
+      "test",
+    );
+    assert.equal(
+      await run('JSON.parse(localStorage.getItem("hc.discover.v1")).length'),
+      2,
+    );
     await click("Közelgő epizódok");
     await wait('document.body.innerText.includes("3 megjelenés")');
     assert.equal(notified, 1);
@@ -81,7 +94,7 @@ app
     await click("Következő hónap");
     await wait('document.body.innerText.includes("0 megjelenés")');
     await click("Ma");
-    await wait('document.body.innerText.includes("Teljes hónap")');
+    await wait('document.body.innerText.includes("S2 E2 · Második")');
     await run(
       `[...document.querySelectorAll("button")].find(x=>x.offsetWidth&&x.innerText.includes("S2 E2 · Második")).click()`,
     );

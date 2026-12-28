@@ -71,15 +71,3 @@ export const samples: Card[] = [
   ],
 ].map(([id, title, year, summary], art) => ({ id, title, year, summary, art }));
 export const storageKey = "hc.discover.v1";
-export function savedCards(): Card[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    return Array.isArray(data)
-      ? data.filter(
-          (c) => typeof c?.id === "string" && typeof c.title === "string",
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}

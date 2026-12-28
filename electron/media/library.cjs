@@ -56,6 +56,8 @@ async function library(win, action, p = {}, progress) {
       return await require("./catalog-client.cjs")(action, p);
     }
     if (action === "wishlistNotify" || action === "releaseNotify") {
+      if (!p.owner || (await jellyfin.request("profile")).active !== p.owner)
+        return {};
       const { Notification } = require("electron");
       if (
         Notification.isSupported() &&
