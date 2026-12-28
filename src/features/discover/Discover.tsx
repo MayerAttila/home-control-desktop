@@ -163,6 +163,7 @@ export function Discover({ visible }: { visible: boolean }) {
       <Tmdb
         connected={configured}
         refresh={() => {
+          window.dispatchEvent(new Event("tmdb-change"));
           reset();
           select("trending");
           search("");

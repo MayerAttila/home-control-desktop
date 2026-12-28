@@ -451,7 +451,7 @@ async function library(win, action, p = {}, progress) {
       }
       return { available, episodeIds };
     }
-    if (action === "wishlistNotify") {
+    if (action === "wishlistNotify" || action === "releaseNotify") {
       const { Notification } = require("electron");
       if (
         Notification.isSupported() &&
@@ -459,7 +459,10 @@ async function library(win, action, p = {}, progress) {
         typeof p.title === "string"
       ) {
         const n = new Notification({
-          title: "Elérhető a Jellyfinben",
+          title:
+            action === "releaseNotify"
+              ? "Mai premierek"
+              : "Elérhető a Jellyfinben",
           body: p.title.slice(0, 200),
         });
         n.on("click", () => {

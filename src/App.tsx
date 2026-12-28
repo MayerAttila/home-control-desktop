@@ -1,3 +1,5 @@
+import { Releases } from "./features/calendar/Releases";
+import { Calendar } from "./features/calendar/Calendar";
 import { PlaybackProvider } from "./features/media/Playback";
 import { Wishlist } from "./features/discover/Wishlist";
 import { Server } from "./features/server/Server";
@@ -9,6 +11,7 @@ import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
 import { useState } from "react";
 import {
+  FiCalendar,
   FiServer,
   FiCompass,
   FiDownload,
@@ -33,6 +36,7 @@ const pages = [
   ["Letöltések", FiDownload],
   ["Felfedezés", FiCompass],
   ["Szerver", FiServer],
+  ["Naptár", FiCalendar],
 ] as const;
 export default function App() {
   const [downloads, updateDownloads] = useState<DownloadState>({
@@ -46,7 +50,7 @@ export default function App() {
   return (
     <PlaybackProvider device={remote.selected}>
       <main className="mx-auto max-w-[1320px] text-[15px] md:flex [&_button:enabled]:cursor-pointer [&_button:disabled]:opacity-50 [&_button]:transition-colors">
-        <aside className="border-white/10 bg-[#101825] p-4 md:sticky md:top-0 md:flex md:h-screen md:w-52 md:shrink-0 md:flex-col md:border-r md:py-7">
+        <aside className="border-white/10 bg-[#101825] p-4 md:sticky md:overflow-y-auto md:top-0 md:flex md:h-screen md:w-52 md:shrink-0 md:flex-col md:border-r md:py-7">
           <header className="flex items-center gap-2 font-semibold md:mb-8">
             <FiHome className="size-9 rounded-xl bg-teal-300 p-2 text-slate-950" />{" "}
             Home Control
@@ -61,7 +65,7 @@ export default function App() {
               <FiPower />
             </button>
           </header>
-          <nav className="mt-3 grid grid-cols-4 sm:grid-cols-7 gap-1 md:grid-cols-1 md:gap-2">
+          <nav className="mt-3 grid grid-cols-4 sm:grid-cols-8 gap-1 md:grid-cols-1 md:gap-2">
             {pages.map(([label, Icon], i) => (
               <button
                 key={i}
@@ -91,47 +95,50 @@ export default function App() {
           </div>
         </aside>
         <div className="min-w-0 flex-1 p-5 lg:p-8">
-          <ImportStatus />
-          <Wishlist open={() => open(2)} />
-          {tab === 6 && <Server />}
-          <Discover visible={tab === 5} />
-          <div hidden={tab !== 4}>
-            <Downloads
-              visible={tab === 4 || tab === 0}
-              overview={updateDownloads}
-            />
-          </div>
-          <div hidden={tab !== 0}>
-            <Dashboard
-              downloads={downloads}
-              remote={remote}
-              mic={mic}
-              open={open}
-              visible={tab === 0}
-            />
-          </div>
-          <div
-            className={
-              tab === 1 || tab === 2
-                ? "mx-auto max-w-[860px]"
-                : "mx-auto max-w-[580px]"
-            }
-          >
-            <div hidden={tab !== 1}>
-              <Tv remote={remote} visible={tab === 1} />
+          <Releases open={() => open(7)}>
+            <ImportStatus />
+            {tab === 7 && <Calendar discover={() => open(5)} />}
+            <Wishlist open={() => open(2)} />
+            {tab === 6 && <Server />}
+            <Discover visible={tab === 5} />
+            <div hidden={tab !== 4}>
+              <Downloads
+                visible={tab === 4 || tab === 0}
+                overview={updateDownloads}
+              />
             </div>
-            <div hidden={tab !== 2}>
-              <Library visible={tab === 2} />
-              <h2 className="mt-8 text-xl font-semibold">
-                Megosztás és tükrözés
-              </h2>
-              <Media selected={remote.selected} openTv={() => open(1)} />
+            <div hidden={tab !== 0}>
+              <Dashboard
+                downloads={downloads}
+                remote={remote}
+                mic={mic}
+                open={open}
+                visible={tab === 0}
+              />
             </div>
-            <div hidden={tab !== 3}>
-              <RoomField />
-              <MicrophonePanel {...mic} />
+            <div
+              className={
+                tab === 1 || tab === 2
+                  ? "mx-auto max-w-[860px]"
+                  : "mx-auto max-w-[580px]"
+              }
+            >
+              <div hidden={tab !== 1}>
+                <Tv remote={remote} visible={tab === 1} />
+              </div>
+              <div hidden={tab !== 2}>
+                <Library visible={tab === 2} />
+                <h2 className="mt-8 text-xl font-semibold">
+                  Megosztás és tükrözés
+                </h2>
+                <Media selected={remote.selected} openTv={() => open(1)} />
+              </div>
+              <div hidden={tab !== 3}>
+                <RoomField />
+                <MicrophonePanel {...mic} />
+              </div>
             </div>
-          </div>
+          </Releases>
         </div>
       </main>
     </PlaybackProvider>

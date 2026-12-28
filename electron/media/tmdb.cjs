@@ -27,7 +27,8 @@ async function tmdb(
       throw Error("Hibás azonosító.");
     route = detail.replace(":", "/");
     if (upcoming) {
-      if (!detail.startsWith("tv:")) throw Error("Sorozat szükséges.");
+      if (detail.startsWith("movie:"))
+        params.set("append_to_response", "release_dates");
     } else if (season != null) {
       if (
         !detail.startsWith("tv:") ||
@@ -102,16 +103,32 @@ async function tmdb(
     );
   const data = await res.json();
   if (upcoming && detail) {
-    const ep = data.next_episode_to_air;
-    return {
-      next: ep?.air_date
+    if (detail.startsWith("movie:")) {
+      const hu =
+        data.release_dates?.results?.find((x) => x.iso_3166_1 === "HU")
+          ?.release_dates || [];
+      const local = hu
+        .filter((x) => [2, 3].includes(x.type) && x.release_date)
+        .map((x) => x.release_date.slice(0, 10))
+        .sort()[0];
+      return { premiere: local || data.release_date || null, local: !!local };
+    }
+    const episode = (e) =>
+      e?.air_date
         ? {
-            date: ep.air_date,
-            season: ep.season_number,
-            episode: ep.episode_number,
-            title: ep.name,
+            date: e.air_date,
+            season: e.season_number,
+            episode: e.episode_number,
+            title: e.name,
           }
-        : null,
+        : null;
+    return {
+      next: episode(data.next_episode_to_air),
+      last: episode(data.last_episode_to_air),
+      seasons: (data.seasons || []).map((s) => ({
+        n: s.season_number,
+        date: s.air_date,
+      })),
     };
   }
   if (options)

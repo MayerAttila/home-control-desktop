@@ -35,8 +35,10 @@ export function Details({
   card,
   links,
   select,
+  initialSeason,
 }: {
   card: Card;
+  initialSeason?: number;
   links?: Record<string, string>;
   select: (c: Card) => void;
 }) {
@@ -58,12 +60,15 @@ export function Details({
         return;
       }
       set(r.info);
-      pick((r.info.seasons.find((s) => s.n > 0) || r.info.seasons[0])?.n);
+      pick(
+        initialSeason ??
+          (r.info.seasons.find((s) => s.n > 0) || r.info.seasons[0])?.n,
+      );
     });
     return () => {
       active = false;
     };
-  }, [card.id]);
+  }, [card.id, initialSeason]);
   useEffect(() => {
     let active = true;
     index(undefined);

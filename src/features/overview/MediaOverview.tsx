@@ -12,7 +12,7 @@ import {
 import { Details, Poster } from "../media/MediaLibrary";
 import { request, button, type Film, type Reply } from "../media/library";
 import { bytes, phase, type DownloadState } from "../downloads/Downloads";
-import { savedCards } from "../discover/catalog";
+import { useReleases } from "../calendar/Releases";
 import type { Device } from "../../services/desktop";
 
 type Open = (tab: number) => void;
@@ -256,66 +256,25 @@ function Transfers({ data, open }: { data: DownloadState; open: Open }) {
     </section>
   );
 }
-type Air = { date: string; season: number; episode: number; title: string };
-type Upcoming = { next?: Air | null; error?: string; offline?: boolean };
-const cache = new Map<string, { next: Air | null; time: number }>();
 function Premieres({ open }: { open: Open }) {
-  const [rows, set] = useState<(Air & { series: string; id: string })[]>([]),
-    [note, tell] = useState("Betöltés…");
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      const shows = savedCards().filter((c) => /^tv:\d+$/.test(c.id));
-      const results: (Air & { series: string; id: string })[] = [];
-      let failed = false;
-      for (const show of shows) {
-        if (!active) return;
-        let entry = cache.get(show.id);
-        if (!entry || Date.now() - entry.time > 3600000) {
-          const r: Upcoming = await request("discover", {
-            detail: show.id,
-            upcoming: true,
-          });
-          if (!active) return;
-          if (r.offline) {
-            tell("A premierekhez csatlakoztasd a TMDB-t.");
-            return;
-          }
-          if (r.error) {
-            failed = true;
-            break;
-          }
-          entry = { next: r.next || null, time: Date.now() };
-          cache.set(show.id, entry);
-        }
-        if (
-          entry.next &&
-          entry.next.date >= new Date().toLocaleDateString("sv-SE")
-        )
-          results.push({ ...entry.next, series: show.title, id: show.id });
-      }
-      if (active) {
-        set(results.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4));
-        tell(
-          failed
-            ? "A premierlista nem teljes."
-            : !shows.length
-              ? "Ments sorozatokat a Felfedezés oldalon →"
-              : !results.length
-                ? "Még nincs bejelentett epizód."
-                : "",
-        );
-      }
-    }
-    void load();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { events, today, note: problem, loading, count } = useReleases();
+  const rows = events
+    .filter((e) => e.air && e.date >= today)
+    .slice(0, 4)
+    .map((e) => ({ ...e.air!, series: e.card.title, id: e.key }));
+  const note =
+    problem ||
+    (loading
+      ? "Betöltés…"
+      : !count
+        ? "Ments sorozatokat a Felfedezés oldalon →"
+        : !rows.length
+          ? "Még nincs bejelentett epizód."
+          : "");
   return (
     <section className={box}>
       <button
-        onClick={() => open(5)}
+        onClick={() => open(7)}
         className="mb-3 flex w-full items-center gap-2 font-semibold hover:text-teal-200"
       >
         <FiCalendar className="text-teal-300" />
