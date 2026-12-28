@@ -8,7 +8,7 @@
     "build": "npm --prefix ../frontend run build:desktop -- --outDir ../desktop/dist --emptyOutDir",
     "start": "npm run build && electron .",
     "test:electron": "npm run build && electron . --smoke",
-    "package": "npm run build && electron-builder",
+    "package": "npm run build && electron-builder --publish never",
     "predev": "node scripts/ensure-devices.mjs && node scripts/ensure-frontend.mjs",
     "prebuild": "node scripts/ensure-devices.mjs && node scripts/ensure-frontend.mjs",
     "dev": "node scripts/dev.mjs"
@@ -19,6 +19,7 @@
   "type": "module",
   "dependencies": {
     "cities-1000-structured": "^1.0.1",
+    "electron-updater": "6.8.11",
     "koffi": "^3.5.1"
   },
   "devDependencies": {
@@ -27,6 +28,16 @@
     "prettier": "^3.10.3"
   },
   "build": {
+    "win": {
+      "target": "nsis"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MayerAttila",
+        "repo": "home-control"
+      }
+    ],
     "appId": "hu.homevoice.desktop",
     "productName": "Hangvezérlés",
     "directories": {

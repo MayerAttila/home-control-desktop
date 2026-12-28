@@ -120,6 +120,13 @@ else {
       });
       if (dev) wc.on("did-start-loading", () => menu(false));
       await win.loadURL(url);
+      if (app.isPackaged && process.platform === "win32") {
+        const { startUpdates } = require("./updates.cjs");
+        startUpdates(
+          require("electron-updater").autoUpdater,
+          require("electron").dialog,
+        ).catch(() => console.warn("A frissítés ellenőrzése sikertelen."));
+      }
       if (test) {
         await require("../tests/electron.cjs")(win, show, stop);
         app.quit();
