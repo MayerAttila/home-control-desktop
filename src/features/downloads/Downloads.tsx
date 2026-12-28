@@ -12,7 +12,7 @@ import {
   FiRefreshCw,
   FiLogOut,
 } from "react-icons/fi";
-type Item = {
+export type Item = {
   hash: string;
   name: string;
   state: string;
@@ -42,7 +42,7 @@ const samples: Item[] = [
   upspeed: i === 1 ? 950000 : 0,
   save_path: "/data/movies",
 }));
-function bytes(n: number) {
+export function bytes(n: number) {
   const i = Math.min(4, Math.floor(Math.log(Math.max(1, n)) / Math.log(1024)));
   return (
     (n / 1024 ** i).toLocaleString("hu-HU", { maximumFractionDigits: 1 }) +
@@ -51,7 +51,7 @@ function bytes(n: number) {
   );
 }
 const paused = (i: Item) => /^(stopped|paused)/.test(i.state);
-const phase = (i: Item) =>
+export const phase = (i: Item) =>
   paused(i)
     ? "Szünetel"
     : /error|missingFiles|unknown/.test(i.state)
@@ -71,7 +71,18 @@ const primary =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-teal-300 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-teal-200";
 const field =
   "min-w-0 rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2 text-sm focus:outline-teal-300";
-export function Downloads({ visible }: { visible: boolean }) {
+export type DownloadState = {
+  mode: "offline" | "demo" | "live";
+  items: Item[];
+  error: string;
+};
+export function Downloads({
+  visible,
+  overview,
+}: {
+  visible: boolean;
+  overview: (state: DownloadState) => void;
+}) {
   const [mode, setMode] = useState<"offline" | "demo" | "live">("offline");
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false),
@@ -129,6 +140,9 @@ export function Downloads({ visible }: { visible: boolean }) {
     }, 5000);
     return () => clearInterval(timer);
   }, [visible, mode]);
+  useEffect(() => {
+    overview({ mode, items, error });
+  }, [mode, items, error, overview]);
   const rows = items.filter(
     (i) =>
       (filter === "Mind" || phase(i) === filter) &&

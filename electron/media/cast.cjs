@@ -59,7 +59,7 @@ async function cast(api, userId, p) {
     prior.user === userId &&
     Date.now() - prior.time < 90000;
   const playing =
-    same(activeItem, p.id) ||
+    (!!p.id && same(activeItem, p.id)) ||
     !!(
       !activeItem &&
       recent &&
@@ -104,6 +104,9 @@ async function cast(api, userId, p) {
     paused: !!state.PlayState?.IsPaused,
     duration: state.NowPlayingItem?.RunTimeTicks || 0,
     current: activeItem,
+    title: [state.NowPlayingItem?.SeriesName, state.NowPlayingItem?.Name]
+      .filter(Boolean)
+      .join(" · "),
     unconfirmed: !!unconfirmed,
   };
 }

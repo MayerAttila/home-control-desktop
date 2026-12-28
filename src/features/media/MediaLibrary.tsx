@@ -11,7 +11,7 @@ import {
 import { Storage } from "./Storage";
 import { request, button, input, type Film, type Reply } from "./library";
 
-function Poster({ film }: { film: Film }) {
+export function Poster({ film }: { film: Film }) {
   const ref = useRef<HTMLDivElement>(null);
   const [src, set] = useState("");
   useEffect(() => {
@@ -52,7 +52,7 @@ function Poster({ film }: { film: Film }) {
     </div>
   );
 }
-function Details({
+export function Details({
   film,
   close,
   favorite,

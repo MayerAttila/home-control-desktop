@@ -335,6 +335,36 @@ async function library(win, action, p = {}, progress) {
   try {
     if (["profile", "login", "check", "logout"].includes(action))
       return (await auth(action)) || {};
+    if (action === "overview" || action === "nowPlaying") {
+      if (!session) await auth("profile");
+      if (!session) return { offline: true };
+      const userId = session.id;
+      if (action === "nowPlaying")
+        return require("./cast.cjs")(api, userId, {
+          ip: p.ip,
+          command: "status",
+        });
+      const fields = "Genres,Overview,RemoteTrailers";
+      const [items, resume] = await Promise.all([
+        api("/Items", {
+          userId,
+          recursive: true,
+          includeItemTypes: "Movie,Episode",
+          sortBy: "DateCreated",
+          sortOrder: "Descending",
+          fields,
+          enableUserData: true,
+          limit: 10,
+        }).then((r) => r.json()),
+        api("/UserItems/Resume", {
+          userId,
+          mediaTypes: "Video",
+          limit: 8,
+          fields,
+        }).then((r) => r.json()),
+      ]);
+      return { items: items.Items.map(item), resume: resume.Items.map(item) };
+    }
     const tmdbFile = path.join(app.getPath("userData"), "tmdb.bin");
     if (action === "tmdbSettings") {
       await shell.openExternal("https://www.themoviedb.org/settings/api");
@@ -373,6 +403,7 @@ async function library(win, action, p = {}, progress) {
             error: "A TMDB-kulcs nem olvasható. Mentsd el újra.",
           };
       }
+      if (p.upcoming && !token) return { offline: true };
       const result = token
         ? await require("./tmdb.cjs")(p, token)
             .then((r) => ({ ...r, configured: true }))

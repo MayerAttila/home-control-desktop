@@ -2,7 +2,7 @@ import { PlaybackProvider } from "./features/media/Playback";
 import { Wishlist } from "./features/discover/Wishlist";
 import { Server } from "./features/server/Server";
 import { Discover } from "./features/discover/Discover";
-import { Downloads } from "./features/downloads/Downloads";
+import { Downloads, type DownloadState } from "./features/downloads/Downloads";
 import { ImportStatus } from "./features/media/ImportStatus";
 import { Library } from "./features/media/MediaLibrary";
 import { Media } from "./features/media/Media";
@@ -35,6 +35,11 @@ const pages = [
   ["Szerver", FiServer],
 ] as const;
 export default function App() {
+  const [downloads, updateDownloads] = useState<DownloadState>({
+    mode: "offline",
+    items: [],
+    error: "",
+  });
   const [tab, open] = useState(0);
   const remote = useTelevision({ visible: tab <= 1 });
   const mic = useMicrophone();
@@ -91,10 +96,14 @@ export default function App() {
           {tab === 6 && <Server />}
           <Discover visible={tab === 5} />
           <div hidden={tab !== 4}>
-            <Downloads visible={tab === 4} />
+            <Downloads
+              visible={tab === 4 || tab === 0}
+              overview={updateDownloads}
+            />
           </div>
           <div hidden={tab !== 0}>
             <Dashboard
+              downloads={downloads}
               remote={remote}
               mic={mic}
               open={open}

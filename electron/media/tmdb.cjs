@@ -6,7 +6,16 @@ const routes = {
   seriesSoon: "discover/tv",
 };
 async function tmdb(
-  { feed = "trending", query = "", trailer, detail, season, filters, options },
+  {
+    feed = "trending",
+    query = "",
+    trailer,
+    detail,
+    season,
+    filters,
+    options,
+    upcoming,
+  },
   token,
   fetcher = fetch,
 ) {
@@ -17,7 +26,9 @@ async function tmdb(
     if (!/^(movie|tv):[1-9]\d{0,9}$/.test(detail))
       throw Error("Hibás azonosító.");
     route = detail.replace(":", "/");
-    if (season != null) {
+    if (upcoming) {
+      if (!detail.startsWith("tv:")) throw Error("Sorozat szükséges.");
+    } else if (season != null) {
       if (
         !detail.startsWith("tv:") ||
         !Number.isInteger(season) ||
@@ -90,6 +101,19 @@ async function tmdb(
         : "TMDB hiba (" + res.status + ").",
     );
   const data = await res.json();
+  if (upcoming && detail) {
+    const ep = data.next_episode_to_air;
+    return {
+      next: ep?.air_date
+        ? {
+            date: ep.air_date,
+            season: ep.season_number,
+            episode: ep.episode_number,
+            title: ep.name,
+          }
+        : null,
+    };
+  }
   if (options)
     return {
       filterOptions:
