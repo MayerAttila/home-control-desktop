@@ -1,5 +1,6 @@
+import { useService } from "../../ServerState";
 import { BatchEditor } from "./BatchEditor";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FiFolder, FiHardDrive, FiUpload, FiRefreshCw } from "react-icons/fi";
 import { button, request, size, type Choice, type Reply } from "./library";
 
@@ -10,17 +11,16 @@ export function Storage({
   visible: boolean;
   refresh: () => void;
 }) {
-  const [stats, show] = useState<Reply>({});
+  const {
+    data: stats = {},
+    error,
+    refetch,
+  } = useService<Reply>("storage", visible, false);
+  const read = () => void refetch();
   const [choices, select] = useState<Choice[]>([]);
   const [busy, work] = useState(false);
   const [note, say] = useState("");
   const [expanded, expand] = useState(false);
-  async function read() {
-    show(await request("storage"));
-  }
-  useEffect(() => {
-    if (visible) void read();
-  }, [visible]);
   const folders = stats.folders || [];
   async function pick(action: string) {
     work(true);
@@ -109,9 +109,10 @@ export function Storage({
             </span>
           </div>
         ))}
-      {stats.error && <p className="text-sm text-amber-200">{stats.error}</p>}
+      {error && <p className="text-sm text-amber-200">{error.message}</p>}
       {choices.length > 0 && (
         <BatchEditor
+          managed={!!stats.managed}
           choices={choices}
           folders={folders}
           busy={busy}

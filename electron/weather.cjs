@@ -64,48 +64,17 @@ async function weather(action, input, get = request) {
       };
     }
   }
-  if (action === "search") {
-    if (
-      typeof input !== "string" ||
-      input.trim().length < 2 ||
-      input.length > 80
-    )
-      throw Error("Invalid query");
-    const data = await get("https://geocoding-api.open-meteo.com/v1/search", {
-      name: input.trim(),
-      count: 5,
-      language: "hu",
-    });
-    return (data.results ?? []).map((p) => ({
-      ...coords(p.latitude, p.longitude),
-      name: p.name,
-      region: [p.admin1, p.country].filter(Boolean).join(", "),
-    }));
-  }
-  if (action !== "current") throw Error("Invalid action");
-  const { lat, lon } = coords(input.lat, input.lon);
-  const { current: c } = await get("https://api.open-meteo.com/v1/forecast", {
-    latitude: lat,
-    longitude: lon,
-    current:
-      "temperature_2m,weather_code,is_day,wind_speed_10m,relative_humidity_2m",
-  });
-  if (
-    ![
-      c.temperature_2m,
-      c.weather_code,
-      c.wind_speed_10m,
-      c.relative_humidity_2m,
-      c.is_day,
-    ].every(Number.isFinite)
-  )
-    throw Error("Missing observation");
-  return {
-    temp: Math.round(c.temperature_2m),
-    code: c.weather_code,
-    day: !!c.is_day,
-    wind: Math.round(c.wind_speed_10m),
-    humidity: c.relative_humidity_2m,
-  };
+  const api = require("./api-client.cjs").client;
+  if (action === "current") input = coords(input.lat, input.lon);
+  else if (action !== "search" || typeof input !== "string")
+    throw Error("Invalid action");
+  if (api.configured && get === request)
+    return (await api.request("weather", { action, input })).result;
+  const local = require(
+    process.versions.electron && require("electron").app.isPackaged
+      ? path.join(process.resourcesPath, "weather-local.cjs")
+      : "../../../services/api/weather-local.cjs",
+  );
+  return local(action, input, get);
 }
 module.exports = weather;

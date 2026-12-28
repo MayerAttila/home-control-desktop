@@ -1,3 +1,5 @@
+import { useService } from "../../ServerState";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import {
   FiCalendar,
@@ -321,21 +323,18 @@ export function MediaOverview({
   open: Open;
   children: ReactNode;
 }) {
-  const [data, set] = useState<Reply & { offline?: boolean }>({}),
-    [selected, show] = useState<Film>(),
+  const client = useQueryClient();
+  const {
+    data = {},
+    refetch,
+    error: problem,
+  } = useService<Reply & { offline?: boolean }>("overview", visible, 90000);
+  const [selected, show] = useState<Film>(),
     [error, warn] = useState("");
   useEffect(() => {
     if (!visible) return;
-    let active = true,
-      revision = 0;
-    const refresh = async () => {
-      if (document.hidden) return;
-      const token = ++revision;
-      const r = await request("overview");
-      if (active && token === revision) set(r);
-    };
-    void refresh();
-    const timer = setInterval(refresh, 90000);
+    let active = true;
+    const refresh = () => void refetch();
     const unsub = window.library.onProgress((status) => {
       if (status?.completed && !status.running)
         setTimeout(() => {
@@ -343,15 +342,14 @@ export function MediaOverview({
         }, 12000);
     });
     window.addEventListener("player-closed", refresh);
-    document.addEventListener("visibilitychange", refresh);
+
     return () => {
       active = false;
       unsub();
-      clearInterval(timer);
+
       window.removeEventListener("player-closed", refresh);
-      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [visible]);
+  }, [visible, refetch]);
   async function favorite(f: Film) {
     const r = await request("favorite", { id: f.id, favorite: !f.favorite });
     if (r.error) {
@@ -360,7 +358,7 @@ export function MediaOverview({
     }
     const flip = (item: Film) =>
       item.id === f.id ? { ...item, favorite: !f.favorite } : item;
-    set((prev) => ({
+    client.setQueryData<Reply>(["library", "overview"], (prev = {}) => ({
       ...prev,
       items: prev.items?.map(flip),
       resume: prev.resume?.map(flip),
@@ -384,12 +382,12 @@ export function MediaOverview({
         </div>
       )}
       <Rail title="Legutóbb hozzáadva" items={data.items || []} choose={show} />
-      {(data.error || data.offline || data.items?.length === 0) && (
+      {(problem?.message || data.offline || data.items?.length === 0) && (
         <button
           className={muted + " hover:text-teal-300"}
           onClick={() => open(2)}
         >
-          {data.error ||
+          {problem?.message ||
             (data.offline
               ? "Jellyfin-profil kapcsolása a Média oldalon →"
               : "Médiatár megnyitása →")}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import f from "../electron/media/importer.cjs";
+import f from "../../../services/media/jellyfin/importer.cjs";
 test("Classify video and audio, preserve episode numbering and reject invalid names", () => {
   const file = "Teszt.S02E04.1080p.mkv";
   const p = f.suggest(file);

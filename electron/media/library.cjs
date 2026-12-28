@@ -1,4 +1,8 @@
-const batch = require("./batch.cjs");
+const remote = require("./upload-client.cjs")(
+  require("./jellyfin-client.cjs"),
+  require("./importer.cjs"),
+);
+const local = require("./batch.cjs");
 
 const { app, dialog, shell } = require("electron");
 const path = require("node:path");
@@ -29,11 +33,8 @@ async function library(win, action, p = {}, progress) {
         };
       }
     }
-    if (
-      jellyfin.managed &&
-      ["pick", "pickFolder", "preview", "import", "storage"].includes(action)
-    )
-      return { error: "A helyi import nem használható a távoli médiatárral." };
+    if (jellyfin.managed && action === "storage")
+      return { ...(await remote.storage()), managed: true };
     if (action === "web") return await jellyfin.open(p.id);
     if (action === "trailer") {
       const url = new URL(p.url);
@@ -80,8 +81,7 @@ async function library(win, action, p = {}, progress) {
       return {};
     }
     if (action === "jetson") return await require("../jetson.cjs")();
-    if (action === "storage")
-      return await files.storage(await files.libraries(root));
+    if (action === "storage") return await local("storage", { root });
     if (action === "pick" || action === "pickFolder") {
       if (moving) throw Error("Import folyamatban.");
       const directory = action === "pickFolder";
@@ -96,7 +96,10 @@ async function library(win, action, p = {}, progress) {
             },
       );
       if (r.canceled) return {};
-      const { choices, sources } = await batch.collect(r.filePaths, directory);
+      const { choices, sources } = await local("collect", {
+        paths: r.filePaths,
+        directory,
+      });
       selection = sources;
       return { choices };
     }
@@ -105,11 +108,15 @@ async function library(win, action, p = {}, progress) {
       if (moving) throw Error("Import folyamatban.");
       moving = true;
       try {
-        const plans = await batch.prepare(
-          p.rows,
-          selection,
-          await files.libraries(root),
-        );
+        if (jellyfin.managed)
+          return await remote.transfer(
+            action,
+            p,
+            selection,
+            progress,
+            (options) => dialog.showMessageBox(win, options),
+          );
+        const plans = await local("prepare", { rows: p.rows, selection, root });
         if (action === "preview")
           return {
             paths: plans.map((x) => ({ source: x.file, dest: x.dest })),
@@ -137,7 +144,7 @@ async function library(win, action, p = {}, progress) {
           cancelId: 0,
         });
         if (confirm.response !== 1) return {};
-        const result = await batch.execute(plans, (n, total) => {
+        const result = await local("execute", { plans }, (n, total) => {
           progress(n - 1, total, path.basename(plans[n - 1].dest));
         });
         for (const key of result.finished) selection.delete(key);

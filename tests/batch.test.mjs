@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import f from "../electron/media/importer.cjs";
-import b from "../electron/media/batch.cjs";
+import f from "../../../services/media/jellyfin/importer.cjs";
+import b from "../../../services/media/jellyfin/batch.cjs";
 test("Read matching movie folder and nested season names", () => {
   assert.equal(
     f.suggest(

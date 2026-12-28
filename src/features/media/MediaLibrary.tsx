@@ -362,7 +362,7 @@ export function Library({ visible }: { visible: boolean }) {
           </div>
         )}
       </header>
-      {!managed && !picking && (
+      {(!managed || !!name) && !picking && (
         <Storage
           visible={visible}
           refresh={() => {

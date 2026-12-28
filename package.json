@@ -16,6 +16,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@tanstack/react-query": "^5.109.0",
     "cities-1000-structured": "^1.0.1",
     "dns-packet": "^5.6.1",
     "koffi": "^3.5.1",
@@ -42,8 +43,32 @@
       "output": "release"
     },
     "extraResources": [
-      { "from": "../../services/media/jellyfin", "to": "jellyfin", "filter": ["service.cjs", "http.cjs", "cast.cjs", "personal.cjs"] },
-      { "from": "../../services/media/catalog", "to": "catalog", "filter": ["catalog.cjs", "tmdb.cjs", "discover.cjs"] }
+      {
+        "from": "../../services/api/weather-local.cjs",
+        "to": "weather-local.cjs"
+      },
+      {
+        "from": "../../services/media/jellyfin",
+        "to": "jellyfin",
+        "filter": [
+          "service.cjs",
+          "http.cjs",
+          "cast.cjs",
+          "personal.cjs",
+          "batch.cjs",
+          "importer.cjs",
+          "local-import.cjs"
+        ]
+      },
+      {
+        "from": "../../services/media/catalog",
+        "to": "catalog",
+        "filter": [
+          "catalog.cjs",
+          "tmdb.cjs",
+          "discover.cjs"
+        ]
+      }
     ],
     "files": [
       "dist/**/*",

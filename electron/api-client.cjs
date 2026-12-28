@@ -1,7 +1,11 @@
 // Main process only. The renderer never receives the address or credentials.
 function create(env = process.env, fetcher = fetch) {
   const token = env.HC_API_TOKEN || "";
-  const configured = Boolean(token || env.HC_API_URL || env.HC_MEDIA_TOKEN);
+  const mode =
+    env.HC_MODE ||
+    (token || env.HC_API_URL || env.HC_MEDIA_TOKEN ? "remote" : "local");
+  const configured = mode !== "local";
+
   let origin;
   try {
     const url = new URL(env.HC_API_URL || "http://127.0.0.1:8780");
@@ -15,7 +19,7 @@ function create(env = process.env, fetcher = fetch) {
       !url.search &&
       !url.hash
     )
-      origin = url.origin;
+      if (mode === "remote") origin = url.origin;
   } catch {}
   const pending = new Map();
   async function send(path, body) {
@@ -106,6 +110,6 @@ function create(env = process.env, fetcher = fetch) {
       },
     };
   }
-  return { configured, request, jellyfin };
+  return { mode, configured, request, jellyfin };
 }
 module.exports = { create, client: create() };

@@ -11,6 +11,7 @@ import {
 } from "./library";
 type Row = Choice & { location: string };
 export function BatchEditor({
+  managed,
   choices,
   folders,
   clear,
@@ -18,6 +19,7 @@ export function BatchEditor({
   working,
   busy,
 }: {
+  managed: boolean;
   choices: Choice[];
   folders: Folder[];
   clear: () => void;
@@ -95,8 +97,12 @@ export function BatchEditor({
       >
         <div className="flex items-center justify-between">
           <strong>
-            {paths ? "Áthelyezés előnézete" : "Kijelölt fájlok"} · {rows.length}{" "}
-            db
+            {paths
+              ? managed
+                ? "Feltöltés előnézete"
+                : "Áthelyezés előnézete"
+              : "Kijelölt fájlok"}{" "}
+            · {rows.length} db
           </strong>
           <span>{size(rows.reduce((n, r) => n + r.bytes, 0))}</span>
         </div>
@@ -270,7 +276,9 @@ export function BatchEditor({
                 ? "Importálás…"
                 : "Ellenőrzés…"
               : paths
-                ? "Áthelyezés"
+                ? managed
+                  ? "Feltöltés"
+                  : "Áthelyezés"
                 : "Előnézet"}
           </button>
           {paths && (

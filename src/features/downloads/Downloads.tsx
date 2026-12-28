@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { ReleaseJobs } from "../releases/ReleaseJobs";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -136,16 +137,31 @@ export function Downloads({
       setBusy(false);
     }
   }
+  const transfers = useQuery({
+    queryKey: ["transfers"],
+    enabled: visible && !busy && !demo,
+    queryFn: async () => {
+      const r = await window.downloads("list");
+      if (r.error) throw Error(r.error);
+      return r;
+    },
+    refetchInterval: (q) => (q.state.data?.offline ? false : 5000),
+    staleTime: 0,
+  });
   useEffect(() => {
-    void run("list");
-  }, []);
-  useEffect(() => {
-    if (!visible || mode !== "live") return;
-    const timer = setInterval(() => {
-      if (!document.hidden) void run("list");
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [visible, mode]);
+    if (demo || busy) return;
+    if (transfers.error) {
+      setError(transfers.error.message);
+      return;
+    }
+    const r = transfers.data;
+    if (r?.items) {
+      setItems(r.items);
+      setMode("live");
+      setError("");
+    }
+    if (r?.offline) setMode("offline");
+  }, [transfers.dataUpdatedAt, transfers.error, demo]);
   useEffect(() => {
     overview({ mode, items, error });
   }, [mode, items, error, overview]);

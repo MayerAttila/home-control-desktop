@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useService } from "../../ServerState";
+import { useState } from "react";
 import { FiServer, FiRefreshCw, FiSmartphone, FiCopy } from "react-icons/fi";
-import { request, button } from "../media/library";
+import { button } from "../media/library";
 type Status = {
   cpu: number;
   memory: number;
@@ -41,33 +42,15 @@ function Meter({
   );
 }
 export function Server() {
-  const [server, set] = useState<Status>(),
-    [error, warn] = useState(""),
-    [revision, refresh] = useState(0),
-    [busy, wait] = useState(false),
-    [copied, copy] = useState(false);
-  useEffect(() => {
-    let active = true,
-      pending = false;
-    async function poll() {
-      if (pending || document.hidden) return;
-      pending = true;
-      wait(true);
-      const r: { server?: Status; error?: string } = await request("jetson");
-      pending = false;
-      if (active) {
-        set(r.server);
-        warn(r.error || "");
-        wait(false);
-      }
-    }
-    void poll();
-    const timer = setInterval(poll, 15000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [revision]);
+  const [copied, copy] = useState(false);
+  const {
+    data,
+    error: problem,
+    isFetching: busy,
+    refetch,
+  } = useService<{ server?: Status; error?: string }>("jetson", true, 15000);
+  const server = data?.server,
+    error = problem?.message;
   const gb = (n: number) =>
     (n / 2 ** 30).toLocaleString("hu-HU", { maximumFractionDigits: 1 }) +
     " GiB";
@@ -81,7 +64,7 @@ export function Server() {
         <button
           className={button}
           disabled={busy}
-          onClick={() => refresh((n) => n + 1)}
+          onClick={() => void refetch()}
         >
           <FiRefreshCw />
           Frissítés

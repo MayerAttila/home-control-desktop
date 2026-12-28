@@ -3,7 +3,9 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { randomBytes } = require("node:crypto");
 const { client } = require("../api-client.cjs");
-const managed = client.configured && process.env.HC_JELLYFIN_MODE !== "local";
+const managed =
+  client.configured &&
+  (!!process.env.HC_MODE || process.env.HC_JELLYFIN_MODE !== "local");
 const random = () => randomBytes(32).toString("hex");
 async function read(file) {
   try {
