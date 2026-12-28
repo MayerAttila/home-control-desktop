@@ -25,7 +25,12 @@ app
       { name: "Bence", id: "b" },
     ];
     let active = "a";
+    const personal = require("../../../services/media/jellyfin/personal.cjs")(
+      app.getPath("userData"),
+      async () => ({}),
+    );
     ipcMain.handle("library", (_, action, p) => {
+      if (action === "personal") return personal(active, p, async () => []);
       if (action === "profile")
         return {
           managed: true,
@@ -74,6 +79,24 @@ app
     await wait("document.body.innerText.includes('Film b')");
     assert.equal(active, "b");
     assert.ok(!(await run("document.body.innerText.includes('Film a')")));
+    await run("document.querySelectorAll('aside nav button')[8].click()");
+    await wait("!!document.querySelector('[aria-label=Égkék]:enabled')");
+    await run("document.querySelector('[aria-label=Égkék]').click()");
+    await wait("document.documentElement.dataset.accent === 'sky'");
+    const switchTo = async (id, accent) => {
+      await wait(
+        "!!document.querySelector('[aria-label=Beállítások] label select:enabled')",
+      );
+      await run(
+        `(()=>{const el=document.querySelector('[aria-label=Beállítások] label select');el.value='${id}';el.dispatchEvent(new Event('change',{bubbles:true}))})()`,
+      );
+      await wait(
+        `document.documentElement.dataset.accent === '${accent}' && !!document.querySelector('[aria-label=Égkék]:enabled')`,
+      );
+      assert.equal(active, id);
+    };
+    await switchTo("a", "teal");
+    await switchTo("b", "sky");
     console.log("PROFILE_UI_OK");
   })
   .catch((e) => {
