@@ -1,23 +1,10 @@
-import { createServer } from "vite";
+import { desktopServer } from "../../frontend/dev-server.mjs";
 import { spawn } from "node:child_process";
 import electron from "electron";
 import path from "node:path";
 
-const server = await createServer({
-  server: { host: "127.0.0.1", port: 5173, strictPort: false },
-  plugins: [
-    {
-      name: "desktop-dev",
-      transformIndexHtml(html) {
-        return html.replace(
-          "connect-src 'none'",
-          `connect-src 'self' ws://127.0.0.1:${port}`,
-        );
-      },
-    },
-  ],
-});
-await server.listen();
+const server = await desktopServer();
+server.watcher.add(path.resolve("electron"));
 const { port } = server.httpServer.address();
 server.printUrls();
 
