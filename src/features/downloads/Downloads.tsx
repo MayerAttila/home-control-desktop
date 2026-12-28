@@ -1,3 +1,4 @@
+import { ReleaseJobs } from "../releases/ReleaseJobs";
 import { useEffect, useState, useRef } from "react";
 import {
   FiArrowDown,
@@ -77,9 +78,13 @@ export type DownloadState = {
   error: string;
 };
 export function Downloads({
+  focus,
+  page,
   visible,
   overview,
 }: {
+  focus: string;
+  page: boolean;
   visible: boolean;
   overview: (state: DownloadState) => void;
 }) {
@@ -200,6 +205,7 @@ export function Downloads({
           </div>
         )}
       </header>
+      <ReleaseJobs focus={focus} visible={page} />
       {error && (
         <p role="alert" className="text-rose-300">
           {error}

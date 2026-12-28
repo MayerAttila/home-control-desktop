@@ -1,3 +1,4 @@
+import { Versions } from "../releases/Versions";
 import { PlayButtons } from "../media/Playback";
 import { useEffect, useState } from "react";
 import { request, input, button } from "../media/library";
@@ -104,6 +105,7 @@ export function Details({
   return (
     <div className="space-y-6 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
       <div className="flex flex-wrap items-center gap-2 text-sm text-slate-300">
+        {!tv && <Versions card={card} owned={!!id} />}
         {!tv && id && <PlayButtons id={id} />}
         {info.date}{" "}
         {info.minutes
@@ -173,6 +175,7 @@ export function Details({
               ))}
             </select>
           </div>
+          <Versions key={season} card={card} season={season} />
           {seasonError ||
             (!episodes
               ? "Betöltés…"
@@ -216,6 +219,15 @@ export function Details({
                       </span>
                     </span>
                   </summary>
+                  <div className="my-2">
+                    <Versions
+                      key={season + ":" + e.n}
+                      card={card}
+                      season={season}
+                      episode={e.n}
+                      owned={has}
+                    />
+                  </div>
                   {episodeIds[season + ":" + e.n] && (
                     <PlayButtons compact id={episodeIds[season + ":" + e.n]} />
                   )}

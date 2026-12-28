@@ -56,7 +56,7 @@ module.exports = async function dashboard(win, run) {
     `document.querySelector('[aria-label="Teszt TV beállításai"]').click()`,
   );
   await run(
-    `document.querySelector('input[name=room]').value="Nappali";document.querySelector('form').requestSubmit()`,
+    `document.querySelector('input[name=room]').value="Nappali";document.querySelector('input[name=room]').form.requestSubmit()`,
   );
   await wait(100);
   assert(await run("JSON.parse(localStorage.homeDevices)['tv:demo'].favorite"));

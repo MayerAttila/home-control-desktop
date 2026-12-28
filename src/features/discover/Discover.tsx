@@ -1,3 +1,4 @@
+import { Versions } from "../releases/Versions";
 import { Details } from "./Details";
 import { FiltersBar, type Filters } from "./Filters";
 import { Tmdb } from "./Tmdb";
@@ -304,6 +305,9 @@ export function Discover({ visible }: { visible: boolean }) {
               </div>
             )}
           </div>
+          {detail && !configured && detail.id.startsWith("movie:") && (
+            <Versions card={detail} owned={!!links?.[detail.id]} />
+          )}
           {detail && configured && (
             <Details
               key={detail.id}

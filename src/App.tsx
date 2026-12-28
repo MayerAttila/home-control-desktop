@@ -9,7 +9,7 @@ import { ImportStatus } from "./features/media/ImportStatus";
 import { Library } from "./features/media/MediaLibrary";
 import { Media } from "./features/media/Media";
 import { useTelevision } from "./features/television/useTelevision";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   FiCalendar,
   FiServer,
@@ -44,6 +44,15 @@ export default function App() {
     items: [],
     error: "",
   });
+  const [focus, focusJob] = useState("");
+  useEffect(() => {
+    const jump = (e: Event) => {
+      focusJob((e as CustomEvent<string>).detail);
+      open(4);
+    };
+    window.addEventListener("open-download", jump);
+    return () => window.removeEventListener("open-download", jump);
+  }, []);
   const [tab, open] = useState(0);
   const remote = useTelevision({ visible: tab <= 1 });
   const mic = useMicrophone();
@@ -103,6 +112,8 @@ export default function App() {
             <Discover visible={tab === 5} />
             <div hidden={tab !== 4}>
               <Downloads
+                focus={focus}
+                page={tab === 4}
                 visible={tab === 4 || tab === 0}
                 overview={updateDownloads}
               />

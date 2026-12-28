@@ -1,6 +1,9 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
   const win = require("electron").BrowserWindow.fromWebContents(wc);
+  const mediaBridge = require("../media-bridge.cjs")(
+    test ? "" : process.env.HC_MEDIA_TOKEN,
+  );
   const downloads = require("../downloads.cjs")();
   ipcMain.handle("downloads", (event, action, input) => {
     if (
@@ -10,6 +13,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
       test
     )
       throw Error("Invalid sender");
+    if (action === "media") return mediaBridge(input);
     return downloads(action, input);
   });
   const track = require("../media/import-status.cjs")(win, test);
