@@ -5,25 +5,17 @@ const path = require("node:path");
 const appId = "org.jellyfin.webos";
 
 async function server(ip) {
-  const socket = require("node:dgram").createSocket("udp4");
-  let host;
-  try {
-    await new Promise((resolve, reject) => {
-      socket.once("error", reject);
-      socket.connect(3001, ip, resolve);
-    });
-    host = socket.address().address;
-  } finally {
-    socket.close();
-  }
-  const url = "http://" + host + ":8096";
-  const response = await fetch(url + "/System/Info/Public", {
-    redirect: "error",
-    signal: AbortSignal.timeout(2500),
-  });
-  if (!response.ok || (await response.json()).ProductName !== "Jellyfin Server")
+  const target = await require("../media/jellyfin-client.cjs").request(
+    "serverStatus",
+    { ip },
+  );
+  if (
+    !target.online ||
+    ["127.0.0.1", "localhost"].includes(target.host) ||
+    !/^https?:\/\/[a-zA-Z0-9.-]+(:\d+)?$/.test(target.url)
+  )
     throw Error("offline");
-  return { host, url };
+  return target;
 }
 function matches(output, host, ip) {
   return output.split("\n").some((line) => {
@@ -37,6 +29,7 @@ function matches(output, host, ip) {
   });
 }
 async function connected(host, ip) {
+  if (require("../media/jellyfin-client.cjs").managed) return false;
   const { stdout } = await run(
     path.join(process.env.SystemRoot, "System32", "netstat.exe"),
     ["-an", "-p", "tcp"],
@@ -75,7 +68,7 @@ async function reconnect(
 ) {
   target ??= await prepare(ip, lookup, sleep);
   if (!target)
-    return { error: "A Jellyfin szerver a PC hálózati címén nem érhető el." };
+    return { error: "A tévéhez beállított Jellyfin-szerver nem érhető el." };
   const { host, url } = target;
   const front = async () =>
     (

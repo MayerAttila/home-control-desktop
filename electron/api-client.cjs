@@ -75,6 +75,37 @@ function create(env = process.env, fetcher = fetch) {
       );
     return pending.get(path);
   }
-  return { configured, request };
+  function jellyfin(id, local = false) {
+    if (!origin || !/^[!-~]{32,256}$/.test(token) || !/^[0-9a-f]{64}$/.test(id))
+      throw Error("Hibás API-beállítás.");
+    const root = origin + (local ? "" : "/api/v1") + "/media/";
+    const headers = { Authorization: "Bearer " + token, "X-HC-Client": id };
+    return {
+      async call(action, input) {
+        const response = await fetcher(root + "jellyfin", {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ action, input }),
+          redirect: "error",
+          signal: AbortSignal.timeout(70000),
+        });
+        if (!response.ok)
+          throw Error(
+            response.status === 401
+              ? "Hibás Home Control kulcs."
+              : "A Jellyfin szolgáltatás nem érhető el.",
+          );
+        return response.json();
+      },
+      stream(path, range, signal) {
+        return fetcher(root + "video" + path, {
+          headers: { ...headers, ...(range ? { range } : {}) },
+          redirect: "error",
+          signal,
+        });
+      },
+    };
+  }
+  return { configured, request, jellyfin };
 }
 module.exports = { create, client: create() };

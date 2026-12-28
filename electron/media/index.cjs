@@ -30,6 +30,18 @@ module.exports = function media(wc, test) {
   wc.on("render-process-gone", stop);
   app.on("before-quit", stop);
   return async (action, ip) => {
+    if (action === "jellyfin") {
+      if (test) return { message: "Jellyfin teszt" };
+      try {
+        await require("./jellyfin-client.cjs").open();
+        return { message: "A Jellyfin megnyílt a böngészőben." };
+      } catch {
+        return {
+          error:
+            "A Jellyfin webes felülete nem érhető el. Ellenőrizd a szervercímet.",
+        };
+      }
+    }
     if (action === "status") return session?.status() || { active: false };
     if (action === "stop") {
       stop();

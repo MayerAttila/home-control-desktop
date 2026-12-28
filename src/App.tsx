@@ -56,8 +56,14 @@ export default function App() {
   const [tab, open] = useState(0);
   const remote = useTelevision({ visible: tab <= 1 });
   const mic = useMicrophone();
+  const [profileRevision, resetProfile] = useState(0);
+  useEffect(() => {
+    const reset = () => resetProfile((value) => value + 1);
+    window.addEventListener("jellyfin-profile", reset);
+    return () => window.removeEventListener("jellyfin-profile", reset);
+  }, []);
   return (
-    <PlaybackProvider device={remote.selected}>
+    <PlaybackProvider key={profileRevision} device={remote.selected}>
       <main className="mx-auto max-w-[1320px] text-[15px] md:flex [&_button:enabled]:cursor-pointer [&_button:disabled]:opacity-50 [&_button]:transition-colors">
         <aside className="border-white/10 bg-[#101825] p-4 md:sticky md:overflow-y-auto md:top-0 md:flex md:h-screen md:w-52 md:shrink-0 md:flex-col md:border-r md:py-7">
           <header className="flex items-center gap-2 font-semibold md:mb-8">

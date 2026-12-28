@@ -51,5 +51,10 @@ module.exports = async function smoke(win, show, stop) {
     await run("document.body.innerText.includes('A képernyőtükrözés leállt.')"),
   );
   check.equal((await run("window.desktop.media('status')")).active, false);
+  check(await run("!!document.querySelector('#open-jellyfin')"));
+  check.equal(
+    (await run("window.desktop.media('jellyfin')")).message,
+    "Jellyfin teszt",
+  );
   console.log("Electron OK");
 };

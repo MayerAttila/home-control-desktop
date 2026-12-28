@@ -8,6 +8,7 @@ import {
   FiExternalLink,
   FiLogOut,
 } from "react-icons/fi";
+import { Avatar, Profiles, type Profile } from "./Profiles";
 import { Storage } from "./Storage";
 import { request, button, input, type Film, type Reply } from "./library";
 
@@ -159,6 +160,27 @@ export function Details({
 }
 const tabs = ["Kezdőlap", "Filmek", "Sorozatok", "Kedvencek"];
 export function Library({ visible }: { visible: boolean }) {
+  const [profiles, listProfiles] = useState<Profile[]>([]);
+  const [active, selectActive] = useState<string>();
+  const [managed, setManaged] = useState(true);
+  const [picking, pick] = useState(false);
+  function changed() {
+    window.dispatchEvent(new Event("jellyfin-profile"));
+  }
+  function closePicker() {
+    if (code) void request("cancelLogin");
+    connect("");
+    pick(false);
+    say("");
+  }
+  async function choose(id: string) {
+    if (id === active) return closePicker();
+    wait(true);
+    const r = await request("selectProfile", { id });
+    wait(false);
+    if (r.error) return say(r.error);
+    changed();
+  }
   const [name, user] = useState("");
   const [code, connect] = useState("");
   const [error, say] = useState("");
@@ -175,6 +197,9 @@ export function Library({ visible }: { visible: boolean }) {
   useEffect(() => {
     if (visible)
       void request("profile").then((r) => {
+        listProfiles(r.profiles || []);
+        selectActive(r.active);
+        setManaged(!!r.managed);
         user(r.name || "");
         say(r.error || "");
       });
@@ -190,7 +215,7 @@ export function Library({ visible }: { visible: boolean }) {
       polling = false;
       if (!valid) return;
       if (r.name) {
-        user(r.name);
+        changed();
         connect("");
         say("");
       }
@@ -237,7 +262,9 @@ export function Library({ visible }: { visible: boolean }) {
     wait(false);
   }
   async function logout() {
-    await request("logout");
+    const result = await request("logout");
+    if (result.error) return say(result.error);
+    changed();
     user("");
     set([]);
     keep([]);
@@ -310,7 +337,14 @@ export function Library({ visible }: { visible: boolean }) {
         <h1 className="text-2xl font-semibold">Médiatár</h1>
         {name && (
           <div className="flex items-center gap-2 text-sm text-slate-300">
-            {name}
+            <button
+              className={button}
+              aria-label="Profilváltás"
+              onClick={() => pick(true)}
+            >
+              <Avatar small profile={{ id: active || "", name }} />
+              {name}
+            </button>
             <button
               aria-label="Médiatár frissítése"
               className={button}
@@ -328,20 +362,32 @@ export function Library({ visible }: { visible: boolean }) {
           </div>
         )}
       </header>
-      <Storage
-        visible={visible}
-        refresh={() => {
-          update();
-          setTimeout(update, 8000);
-          setTimeout(update, 25000);
-        }}
-      />
+      {!managed && !picking && (
+        <Storage
+          visible={visible}
+          refresh={() => {
+            update();
+            setTimeout(update, 8000);
+            setTimeout(update, 25000);
+          }}
+        />
+      )}
       {error && (
         <p role="alert" className="text-amber-200">
           {error}
         </p>
       )}
-      {!name ? (
+      {picking || (!name && profiles.length > 0) ? (
+        <Profiles
+          profiles={profiles}
+          active={active}
+          busy={loading}
+          code={code}
+          choose={choose}
+          close={closePicker}
+          add={login}
+        />
+      ) : !name ? (
         <section className="space-y-3 rounded-2xl bg-slate-800 p-5">
           <h2 className="font-semibold">Jellyfin csatlakoztatása</h2>
           {code ? (
@@ -353,7 +399,7 @@ export function Library({ visible }: { visible: boolean }) {
               <div className="text-3xl font-semibold tracking-widest text-teal-200">
                 {code}
               </div>
-              <button className={button} onClick={() => connect("")}>
+              <button className={button} onClick={closePicker}>
                 Mégse
               </button>
             </>

@@ -10,6 +10,7 @@ export function Media({
 }) {
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<MediaResult>({});
+  const [library, setLibrary] = useState("");
   const [note, setNote] = useState("");
   const [target, setTarget] = useState("");
   useEffect(() => {
@@ -48,6 +49,25 @@ export function Media({
   }
   return (
     <section className="mt-5 space-y-4">
+      <div>
+        <button
+          id="open-jellyfin"
+          className="w-full cursor-pointer rounded-xl bg-teal-300 p-3 font-semibold text-slate-950"
+          onClick={async () => {
+            try {
+              const reply = await desktop.media("jellyfin");
+              setLibrary(reply.error || reply.message || "");
+            } catch {
+              setLibrary("A Jellyfin nem érhető el.");
+            }
+          }}
+        >
+          Jellyfin médiatár megnyitása
+        </button>
+        <p role="status" className="mt-1 text-sm text-slate-300">
+          {library}
+        </p>
+      </div>
       <article className="rounded-2xl bg-slate-800 p-5">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <FiCast className="text-teal-300" />

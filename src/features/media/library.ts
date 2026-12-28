@@ -42,6 +42,9 @@ export type ImportState = {
   message?: string;
 };
 export type Reply = {
+  profiles?: { id: string; name: string }[];
+  active?: string;
+  managed?: boolean;
   status?: ImportState | null;
   error?: string;
   name?: string;

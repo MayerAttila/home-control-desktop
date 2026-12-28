@@ -116,7 +116,7 @@ module.exports = async function control(
     if (action === "jellyfin" && !target)
       return {
         error:
-          "A Jellyfin szerver nem elérhető. Ellenőrizd a PC-n a szervert, majd próbáld újra.",
+          "A Jellyfin szerver nem elérhető. Ellenőrizd a szerver hálózati címét, majd próbáld újra.",
       };
     const media = action === "openMedia" && !!mediaUrl;
     if (

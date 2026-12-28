@@ -1,13 +1,10 @@
 const fs = require("node:fs");
 async function serverStatus() {
   try {
-    const r = await fetch("http://127.0.0.1:8096/System/Info/Public", {
-      redirect: "error",
-      signal: AbortSignal.timeout(2400),
-    });
-    return {
-      online: r.ok && (await r.json()).ProductName === "Jellyfin Server",
-    };
+    const { online } = await require("../media/jellyfin-client.cjs").request(
+      "serverStatus",
+    );
+    return { online: !!online };
   } catch {
     return { online: false };
   }

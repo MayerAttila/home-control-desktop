@@ -41,7 +41,8 @@ declare global {
       weather(action: "search", input: string): Promise<Place[]>;
       weather(action: "current", input: Place): Promise<Conditions>;
       media(
-        action: "file" | "stop" | "status" | "screen" | "disconnect",
+        action:
+          "jellyfin" | "file" | "stop" | "status" | "screen" | "disconnect",
         ip?: string,
       ): Promise<MediaResult>;
       quit(): void;
