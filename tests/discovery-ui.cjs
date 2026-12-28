@@ -22,6 +22,7 @@ app
     const run = (s) => w.webContents.executeJavaScript(s);
     let filtered = false,
       notify = 0;
+    ipcMain.handle("downloads", () => ({ offline: true }));
     ipcMain.handle("library", (_, a, p) => {
       switch (a) {
         case "discoverIds":

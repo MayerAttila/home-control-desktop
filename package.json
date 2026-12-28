@@ -41,6 +41,9 @@
     "directories": {
       "output": "release"
     },
+    "extraResources": [
+      { "from": "../../services/media/catalog", "to": "catalog", "filter": ["catalog.cjs", "tmdb.cjs", "discover.cjs"] }
+    ],
     "files": [
       "dist/**/*",
       "electron/**/*",

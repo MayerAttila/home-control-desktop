@@ -26,6 +26,8 @@ const feeds = {
 type Feed = keyof typeof feeds;
 type Reply = {
   configured?: boolean;
+  managed?: boolean;
+  warning?: string;
   error?: string;
   demo?: boolean;
   cards?: Card[];
@@ -35,6 +37,7 @@ type Reply = {
 const load = (payload: object) =>
   request("discover", payload) as Promise<Reply>;
 export function Discover({ visible }: { visible: boolean }) {
+  const [managed, setManaged] = useState(false);
   const [configured, configure] = useState(false),
     [revision, reload] = useState(0);
   const [saved, save] = useState(savedCards),
@@ -77,22 +80,15 @@ export function Discover({ visible }: { visible: boolean }) {
         });
         if (!active) return;
         configure(!!r.configured);
+        setManaged(!!r.managed);
         if (r.demo || r.error) {
           preview(true);
           show(samples);
           if (r.error) warn(r.error + " Mintakatalógus látható.");
         } else {
           preview(false);
-          let results = r.cards || [];
-          if (feed === "soon") {
-            const tv = await load({ feed: "seriesSoon" });
-            if (!active) return;
-            if (tv.error) warn("A sorozatpremierek nem érhetők el.");
-            results = [...results, ...(tv.cards || [])].sort((a, b) =>
-              a.year.localeCompare(b.year),
-            );
-          }
-          show(results);
+          if (r.warning) warn(r.warning);
+          show(r.cards || []);
         }
         wait(false);
       },
@@ -161,16 +157,22 @@ export function Discover({ visible }: { visible: boolean }) {
           />
         </label>
       </header>
-      <Tmdb
-        connected={configured}
-        refresh={() => {
-          window.dispatchEvent(new Event("tmdb-change"));
-          reset();
-          select("trending");
-          search("");
-          reload((x) => x + 1);
-        }}
-      />
+      {managed ? (
+        <span className="ml-auto text-sm text-slate-400">
+          Szerveres katalógus
+        </span>
+      ) : (
+        <Tmdb
+          connected={configured}
+          refresh={() => {
+            window.dispatchEvent(new Event("tmdb-change"));
+            reset();
+            select("trending");
+            search("");
+            reload((x) => x + 1);
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {(Object.keys(feeds) as Feed[]).map((k) => (
           <button
