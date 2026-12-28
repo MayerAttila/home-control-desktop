@@ -190,6 +190,4 @@ async function library(win, action, p = {}, progress) {
 module.exports = {
   library,
   stream: jellyfin.stream,
-  webosOnline: async (ip) =>
-    (await jellyfin.request("webosOnline", { ip })).online ?? null,
 };

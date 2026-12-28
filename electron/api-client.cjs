@@ -110,6 +110,23 @@ function create(env = process.env, fetcher = fetch) {
       },
     };
   }
-  return { mode, configured, request, jellyfin };
+  async function tv(id, payload) {
+    if (!origin || !/^[!-~]{32,256}$/.test(token) || !/^[a-f0-9]{64}$/.test(id))
+      throw Error("Hibás API-beállítás.");
+    const r = await fetcher(origin + "/api/v1/devices/tv", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "X-HC-Client": id,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      redirect: "error",
+      signal: AbortSignal.timeout(245000),
+    });
+    if (!r.ok) throw Error("A Devices szolgáltatás nem érhető el.");
+    return r.json();
+  }
+  return { mode, configured, request, jellyfin, tv };
 }
 module.exports = { create, client: create() };

@@ -1,6 +1,6 @@
 const { dialog, shell, app } = require("electron");
 const path = require("node:path");
-const fs = require("node:fs");
+
 const { share, types } = require("./server.cjs");
 const control = require("../television/tv.cjs");
 const { isIPv4 } = require("node:net");
@@ -86,11 +86,11 @@ module.exports = function media(wc, test) {
     }
     if (action !== "file" || busy || session?.status().active)
       return { error: "Már folyamatban van egy megosztás." };
-    const dir = app.getPath("userData");
+
     if (
       !isIPv4(ip) ||
       !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) ||
-      !fs.existsSync(path.join(dir, "lg-" + ip))
+      !(await control("paired", ip)).paired
     )
       return { error: "Előbb párosítsd a TV-t a távirányító fülön." };
     busy = true;
@@ -111,14 +111,7 @@ module.exports = function media(wc, test) {
         return {};
       }
       session = stream;
-      const reply = await control(
-        dir,
-        "openMedia",
-        ip,
-        "",
-        undefined,
-        stream.url,
-      );
+      const reply = await control("openMedia", ip, "", stream.url);
       if (reply.error) {
         stream.stop();
         return reply;

@@ -35,13 +35,7 @@ let current;
 async function start() {
   const dir = app.getPath("userData");
   if (managed) {
-    const file = path.join(dir, "jellyfin-client.bin");
-    let id = await read(file);
-    if (!id) {
-      id = random();
-      await write(file, id);
-    }
-    return client.jellyfin(id);
+    return client.jellyfin(await clientId());
   }
   const file = path.join(dir, "jellyfin-session.bin");
   const initial = await read(file);
@@ -127,4 +121,21 @@ async function open(id) {
   );
   return {};
 }
-module.exports = { request, stream, open, managed };
+let identity;
+function clientId() {
+  return (identity ??= loadId().catch((e) => {
+    identity = null;
+    throw e;
+  }));
+}
+async function loadId() {
+  const dir = app.getPath("userData");
+  const file = path.join(dir, "jellyfin-client.bin");
+  let id = await read(file);
+  if (!id) {
+    id = random();
+    await write(file, id);
+  }
+  return id;
+}
+module.exports = { clientId, request, stream, open, managed };

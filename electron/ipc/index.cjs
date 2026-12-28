@@ -96,12 +96,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
       return {
         devices: [{ ip: "192.168.1.50", id: "demo", name: "Teszt TV" }],
       };
-    return require("../television/tv.cjs")(
-      app.getPath("userData"),
-      action,
-      ip,
-      mac,
-    );
+    return require("../television/tv.cjs")(action, ip, mac);
   });
   ipcMain.on("quit", (e) => {
     if (e.sender === wc) app.quit();
