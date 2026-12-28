@@ -65,6 +65,7 @@ app
         ? { devices: [{ ip: "192.168.1.20", id: "tv", name: "Nappali tévé" }] }
         : { online: true, volume: 22, appId: "org.jellyfin.webos" },
     );
+    ipcMain.handle("downloads", () => ({offline:true}));
     ipcMain.handle("media", () => ({}));
     ipcMain.handle("weather", () => ({}));
     ipcMain.on("state", () => {});

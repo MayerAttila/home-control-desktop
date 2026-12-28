@@ -6,10 +6,7 @@ const routes = {
   jobs: ["GET", "downloads"],
   control: ["POST", "control"],
 };
-module.exports = function bridge(
-  token = process.env.HC_MEDIA_TOKEN,
-  fetcher = fetch,
-) {
+module.exports = function bridge(api = require("./api-client.cjs").client) {
   const offers = new Map(),
     jobs = new Map();
   function demo(action, input) {
@@ -112,32 +109,15 @@ module.exports = function bridge(
   }
   return async ({ action, input = {} } = {}) => {
     if (!Object.hasOwn(routes, action)) return { error: "Ismeretlen művelet." };
-    if (!token) return { ...demo(action, input), demo: true };
+    if (!api.configured) return { ...demo(action, input), demo: true };
     const [method, path] = routes[action];
     try {
-      const response = await fetcher("http://127.0.0.1:8787/media/" + path, {
-        method,
-        headers: {
-          Authorization: "Bearer " + token,
-          "Content-Type": "application/json",
-        },
-        redirect: "error",
-        signal: AbortSignal.timeout(
-          action === "search" || action === "add" ? 65000 : 18000,
-        ),
-        body: method === "POST" ? JSON.stringify(input) : undefined,
-      });
-      const data = await response.json();
-      if (!response.ok)
-        return { error: data.error || "A Jetson elutasította a kérést." };
-      return data;
-    } catch {
-      return {
-        error:
-          action === "add"
-            ? "Nincs visszaigazolás. Ellenőrizd a Letöltések oldalt, mielőtt újra próbálod."
-            : "A Jetson média API nem elérhető. Ellenőrizd az SSH-alagutat.",
-      };
+      return await api.request(
+        "media/" + path,
+        method === "POST" ? input : undefined,
+      );
+    } catch (e) {
+      return { error: e.message };
     }
   };
 };

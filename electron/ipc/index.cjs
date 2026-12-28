@@ -1,18 +1,17 @@
 const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
   const win = require("electron").BrowserWindow.fromWebContents(wc);
-  const mediaBridge = require("../media-bridge.cjs")(
-    test ? "" : process.env.HC_MEDIA_TOKEN,
-  );
-  const downloads = require("../downloads.cjs")();
+  const api = require("../api-client.cjs").client;
+  const mediaBridge = require("../media-bridge.cjs")(api);
+  const downloads = require("../downloads.cjs")(api);
   ipcMain.handle("downloads", (event, action, input) => {
     if (
       event.sender !== wc ||
       event.senderFrame !== wc.mainFrame ||
-      wc.getURL() !== url ||
-      test
+      wc.getURL() !== url
     )
       throw Error("Invalid sender");
+    if (test) return { offline: true };
     if (action === "media") return mediaBridge(input);
     return downloads(action, input);
   });

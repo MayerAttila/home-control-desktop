@@ -20,11 +20,12 @@ app
       },
     });
     const run = (s) => w.webContents.executeJavaScript(s);
-    const bridge = require("../electron/media-bridge.cjs")("", () =>
-      assert.fail(),
-    );
+    const bridge = require("../electron/media-bridge.cjs")({
+      configured: false,
+    });
     const searches = [];
     ipcMain.handle("downloads", (_, a, p) => {
+      if (a === "list") return { offline: true };
       assert.equal(a, "media");
       if (p.action === "search") searches.push(p.input);
       return bridge(p);

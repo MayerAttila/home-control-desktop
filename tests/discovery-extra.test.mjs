@@ -42,17 +42,25 @@ test("Details, episodes and invalid season requests", async () => {
   await assert.rejects(tmdb({ detail: "movie:7", season: 1 }, "mock"), /évad/);
 });
 test("Jetson ignores unexpected URLs and shows offline on malformed data", async () => {
-  assert.ok((await jetson(async () => Response.json({}))).error);
-  const r = await jetson(async () =>
-    Response.json({
-      version: 1,
-      total: 0,
-      free: 0,
-      cpu: 1,
-      memory: 2,
-      uptime: 30,
-      remote: "https://invalid.example",
-    }),
+  assert.ok(
+    (await jetson({ configured: true, request: async () => ({}) })).error,
   );
+  let route;
+  const r = await jetson({
+    configured: true,
+    request: async (path) => {
+      route = path;
+      return {
+        version: 1,
+        total: 0,
+        free: 0,
+        cpu: 1,
+        memory: 2,
+        uptime: 30,
+        remote: "https://invalid.example",
+      };
+    },
+  });
+  assert.equal(route, "monitor/status");
   assert.equal(r.server.remote, "");
 });

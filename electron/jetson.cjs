@@ -1,11 +1,12 @@
-module.exports = async function jetson(fetcher = fetch) {
+module.exports = async function jetson(
+  api = require("./api-client.cjs").client,
+) {
   try {
-    const r = await fetcher("http://127.0.0.1:8765/status", {
-      redirect: "error",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!r.ok) throw Error();
-    const s = await r.json();
+    if (!api.configured)
+      return {
+        error: "A Jetson nem érhető el. Állítsd be a Home Control API-t.",
+      };
+    const s = await api.request("monitor/status");
     if (
       s.version !== 1 ||
       !Number.isFinite(s.uptime) ||
@@ -35,10 +36,7 @@ module.exports = async function jetson(fetcher = fetch) {
         connected: s.connected === true,
       },
     };
-  } catch {
-    return {
-      error:
-        "A Jetson nem érhető el. Ellenőrizd az SSH-alagutat és a felügyeleti szolgáltatást.",
-    };
+  } catch (e) {
+    return { error: e.message || "Érvénytelen Jetson állapot." };
   }
 };

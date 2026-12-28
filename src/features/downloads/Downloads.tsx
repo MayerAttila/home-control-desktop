@@ -114,15 +114,10 @@ export function Downloads({
     setBusy(true);
     try {
       let r = await window.downloads(action, input);
-      if (action === "logout") {
-        reset();
-        return;
-      }
-      if (!r.error && !r.offline && action !== "list") {
-        setMode("live");
+      if (!r.error && !r.offline && !r.items) {
         if (action === "add") {
           setAdding(false);
-          setNote("A kérés elküldve. Ellenőrizd a listát.");
+          setNote("A szerver visszaigazolta a letöltést.");
           setFilter("Mind");
           setQuery("");
         }
@@ -130,7 +125,10 @@ export function Downloads({
       }
       if (r.offline) reset();
       setError(r.error || "");
-      if (r.items) setItems(r.items);
+      if (r.items) {
+        setMode("live");
+        setItems(r.items);
+      }
     } catch {
       setError("A letöltéskezelő nem elérhető. Indítsd újra az alkalmazást.");
     } finally {
@@ -138,6 +136,9 @@ export function Downloads({
       setBusy(false);
     }
   }
+  useEffect(() => {
+    void run("list");
+  }, []);
   useEffect(() => {
     if (!visible || mode !== "live") return;
     const timer = setInterval(() => {
@@ -192,11 +193,11 @@ export function Downloads({
             )}
             <button
               disabled={busy}
-              onClick={() => (demo ? reset() : run("logout"))}
+              onClick={reset}
               className="flex items-center gap-2 text-sm text-slate-300"
             >
               <FiLogOut />
-              {demo ? "Demó bezárása" : "Kilépés"}
+              {demo ? "Demó bezárása" : "Lista bezárása"}
             </button>
             <button className={primary} onClick={() => setAdding(!adding)}>
               <FiPlus />
@@ -216,33 +217,15 @@ export function Downloads({
           className="mx-auto mt-12 max-w-sm space-y-4 rounded-2xl border border-white/10 bg-slate-800/60 p-6"
           onSubmit={(e) => {
             e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            e.currentTarget.reset();
-            void run("login", Object.fromEntries(data));
+            void run("connect");
           }}
         >
           <FiServer className="size-11 rounded-xl bg-teal-300/10 p-2.5 text-teal-300" />
           <h2 className="text-lg font-semibold">Kapcsolódás a Jetsonhoz</h2>
           <p className="text-sm text-slate-400">
-            Indítsd el az SSH-alagutat a 127.0.0.1:8080 címen, majd lépj be a
-            qBittorrent adataival.
+            A letöltéseket a Home Control API kezeli. Csatlakozz a szerverhez,
+            vagy próbáld ki a demót.
           </p>
-          <input
-            className={field + " w-full"}
-            name="username"
-            aria-label="Felhasználónév"
-            defaultValue="admin"
-            required
-          />
-          <input
-            className={field + " w-full"}
-            type="password"
-            autoComplete="off"
-            name="password"
-            aria-label="Jelszó"
-            placeholder="Jelszó"
-            required
-          />
           <button className={primary + " w-full"} disabled={busy}>
             Kapcsolódás
           </button>
