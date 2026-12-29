@@ -31,6 +31,10 @@ app
     );
     ipcMain.handle("library", (_, action, p) => {
       if (action === "personal") return personal(active, p, async () => []);
+      if (action === "jetson")
+        return {
+          server: { total: 100, free: active === "a" ? 5 : 80, services: [] },
+        };
       if (action === "profile")
         return {
           managed: true,
@@ -97,6 +101,19 @@ app
     };
     await switchTo("a", "teal");
     await switchTo("b", "sky");
+    const bell = "document.querySelector('button[aria-label=Értesítések]')";
+    await wait("!" + bell + ".innerText.includes('1')");
+    await switchTo("a", "teal");
+    await wait(bell + ".innerText.includes('1')");
+    await run(bell + ".click()");
+    await wait("document.body.innerText.includes('Kevés a szabad hely')");
+    await run(
+      "document.querySelector('[aria-label=\"Mind olvasottnak jelölése\"]').click()",
+    );
+    await wait("!" + bell + ".innerText.includes('1')");
+    assert.ok(
+      await run("document.body.innerText.includes('Kevés a szabad hely')"),
+    );
     console.log("PROFILE_UI_OK");
   })
   .catch((e) => {
