@@ -81,6 +81,15 @@ async function library(win, action, p = {}, progress) {
       return {};
     }
     if (action === "jetson") return await require("../jetson.cjs")();
+    if (
+      ["storage", "pick", "pickFolder", "preview", "import"].includes(action) &&
+      jellyfin.externalLibrary()
+    ) {
+      return {
+        error:
+          "A távoli tárhelyhez és az importhoz csatlakoztasd a Home Control Media szolgáltatást.",
+      };
+    }
     if (action === "storage") return await local("storage", { root });
     if (action === "pick" || action === "pickFolder") {
       if (moving) throw Error("Import folyamatban.");

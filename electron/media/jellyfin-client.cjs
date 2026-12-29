@@ -32,12 +32,22 @@ async function write(file, data) {
   await fs.rename(file + ".tmp", file);
 }
 let current;
+let localSettings;
+function settings() {
+  return (localSettings ??= require("./jellyfin-settings.cjs")(
+    app.getPath("userData"),
+  ));
+}
+function externalLibrary() {
+  return !managed && !!settings().serverUrl;
+}
 async function start() {
   const dir = app.getPath("userData");
   if (managed) {
     return client.jellyfin(await clientId());
   }
-  const file = path.join(dir, "jellyfin-session.bin");
+  const { serverUrl, vault } = settings();
+  const file = path.join(dir, vault);
   const initial = await read(file);
   const entry = app.isPackaged
     ? path.join(process.resourcesPath, "jellyfin/http.cjs")
@@ -84,7 +94,12 @@ async function start() {
         child.postMessage({ id: msg.id, ok });
       }
     });
-    child.postMessage({ initial, key, dir: path.join(dir, "media-state") });
+    child.postMessage({
+      initial,
+      key,
+      serverUrl,
+      dir: path.join(dir, "media-state"),
+    });
   });
 }
 function connect() {
@@ -138,4 +153,4 @@ async function loadId() {
   }
   return id;
 }
-module.exports = { clientId, request, stream, open, managed };
+module.exports = { clientId, request, stream, open, managed, externalLibrary };
