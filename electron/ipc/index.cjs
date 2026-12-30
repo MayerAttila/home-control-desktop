@@ -3,7 +3,12 @@ module.exports = function registerIpc(wc, url, menu, test) {
   const win = require("electron").BrowserWindow.fromWebContents(wc);
   const api = require("../api-client.cjs").client;
   const mediaBridge = require("../media-bridge.cjs")(api);
-  const downloads = require("../downloads.cjs")(api);
+  const paired =
+    !test &&
+    !api.configured &&
+    require("../media/jellyfin-client.cjs").directImport();
+  const local = paired ? require("../ssh-transfers.cjs") : null;
+  const downloads = require("../downloads.cjs")(local || api);
   ipcMain.handle("downloads", (event, action, input) => {
     if (
       event.sender !== wc ||
@@ -13,7 +18,19 @@ module.exports = function registerIpc(wc, url, menu, test) {
       throw Error("Invalid sender");
     if (test) return { offline: true };
     if (action === "media") return mediaBridge(input);
-    return downloads(action, input);
+    if (action === "seerr" && local) {
+      return local
+        .connect()
+        .then((url) => require("electron").shell.openExternal(url))
+        .then(() => ({ ok: true }))
+        .catch(() => ({
+          error:
+            "A Seerr nem érhető el. Ellenőrizd a Jetson kapcsolatát és az 15055-ös helyi portot.",
+        }));
+    }
+    return downloads(action, input).then((result) =>
+      local ? { ...result, seerr: true } : result,
+    );
   });
   const track = require("../media/import-status.cjs")(win, test);
   ipcMain.handle("library", (event, action, payload) => {
