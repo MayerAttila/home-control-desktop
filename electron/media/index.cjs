@@ -84,7 +84,10 @@ module.exports = function media(wc, test) {
         };
       }
     }
-    if (action !== "file" || busy || session?.status().active)
+    const kind =
+      typeof action === "string" &&
+      /^file-(video|audio|image)$/.exec(action)?.[1];
+    if ((!kind && action !== "file") || busy || session?.status().active)
       return { error: "Már folyamatban van egy megosztás." };
 
     if (
@@ -92,7 +95,7 @@ module.exports = function media(wc, test) {
       !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip) ||
       !(await control("paired", ip)).paired
     )
-      return { error: "Előbb párosítsd a TV-t a távirányító fülön." };
+      return { error: "Előbb párosítsd a TV-t a TV oldalon." };
     busy = true;
     const current = ++generation;
     try {
@@ -100,7 +103,14 @@ module.exports = function media(wc, test) {
         title: "Média megosztása a tévével",
         properties: ["openFile"],
         filters: [
-          { name: "Videó, zene vagy kép", extensions: Object.keys(types) },
+          {
+            name: kind
+              ? { video: "Videó", audio: "Zene", image: "Kép" }[kind]
+              : "Videó, zene vagy kép",
+            extensions: Object.keys(types).filter(
+              (ext) => !kind || types[ext].startsWith(kind + "/"),
+            ),
+          },
         ],
       });
       if (canceled || generation !== current) return {};
