@@ -51,7 +51,7 @@ app
       hash: "b".repeat(40),
       flow: { stage: "missing", retry: true },
     };
-    let played, retry;
+    let retry;
     ipcMain.handle("downloads", (_, a, p) => {
       if (a === "list") return { items: [base, failed] };
       if (p?.action === "control") {
@@ -60,13 +60,7 @@ app
       }
       return { jobs: [] };
     });
-    ipcMain.handle("library", (_, a, p) => {
-      if (a === "playItem") {
-        played = p.id;
-        return { error: "Tesztprofil" };
-      }
-      return {};
-    });
+    ipcMain.handle("library", () => ({}));
     for (const a of ["media", "tv", "weather"]) ipcMain.handle(a, () => ({}));
     ipcMain.on("state", () => {});
     async function wait(s) {
@@ -88,12 +82,14 @@ app
     await wait('!document.body.innerText.includes("Missing")');
     await run('document.querySelector("article details summary").click()');
     await wait('document.body.innerText.includes("DNS-hiba")');
-    await run(
-      'const el=document.querySelector("select[aria-label=\'Lejátszandó rész\']");el.selectedIndex=1;el.dispatchEvent(new Event("change",{bubbles:true}))',
+    assert.equal(
+      await run('document.body.innerText.includes("Lejátszás a tévén")'),
+      false,
     );
-    await click("Lejátszás a tévén");
-    await wait('document.body.innerText.includes("Tesztprofil")');
-    assert.equal(played, "2".repeat(32));
+    assert.equal(
+      await run('document.querySelectorAll("article select").length'),
+      0,
+    );
     await click("Hiba");
     await click("Rendezés újra");
     await wait('document.body.innerText.includes("Tesztütközés")');
