@@ -104,7 +104,7 @@ app
     await run(
       `document.querySelector('dialog[open] [aria-label="Bezárás"]').click()`,
     );
-    await run("document.querySelectorAll('aside nav button')[4].click()");
+    await run("document.querySelectorAll('aside nav button')[3].click()");
     await wait(`document.body.innerText.includes("Kipróbálás demóadatokkal")`);
     await run(
       `[...document.querySelectorAll("button")].find(x=>x.innerText.includes("Kipróbálás demóadatokkal")).click()`,

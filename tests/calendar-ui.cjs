@@ -83,24 +83,19 @@ app
       2,
     );
     await click("Közelgő epizódok");
-    await wait('document.body.innerText.includes("3 megjelenés")');
-    assert.equal(notified, 1);
-    await click("Filmek");
     await wait(
-      'document.body.innerText.includes("Magyar mozibemutató") && document.body.innerText.includes("1 megjelenés")',
+      "[...document.querySelectorAll('button')].some(b=>b.innerText.includes('Listám')&&b.getAttribute('aria-pressed')==='true')",
     );
-    await click("Sorozatok");
-    await wait('document.body.innerText.includes("2 megjelenés")');
-    await click("Következő hónap");
-    await wait('document.body.innerText.includes("0 megjelenés")');
-    await click("Ma");
-    await wait('document.body.innerText.includes("S2 E2 · Második")');
-    await run(
-      `[...document.querySelectorAll("button")].find(x=>x.offsetWidth&&x.innerText.includes("S2 E2 · Második")).click()`,
+    assert.equal(
+      await run("document.querySelectorAll('aside nav button').length"),
+      7,
     );
-    await wait(`document.querySelector('dialog[open] select')?.value==="2"`);
-    await click("Adatlap bezárása");
-    await click("Naptár frissítése");
+    assert.equal(
+      await run(
+        "document.querySelector('aside nav').textContent.includes('Naptár')",
+      ),
+      false,
+    );
     w.setSize(420, 790);
     await new Promise((r) => setTimeout(r, 400));
     assert.equal(notified, 1);

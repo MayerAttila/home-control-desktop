@@ -83,7 +83,7 @@ app
     await wait("document.body.innerText.includes('Film b')");
     assert.equal(active, "b");
     assert.ok(!(await run("document.body.innerText.includes('Film a')")));
-    await run("document.querySelectorAll('aside nav button')[8].click()");
+    await run("document.querySelectorAll('aside nav button')[6].click()");
     await wait("!!document.querySelector('[aria-label=Égkék]:enabled')");
     await run("document.querySelector('[aria-label=Égkék]').click()");
     await wait("document.documentElement.dataset.accent === 'sky'");
