@@ -101,19 +101,17 @@ app
     };
     await switchTo("a", "teal");
     await switchTo("b", "sky");
-    const bell = "document.querySelector('button[aria-label=Értesítések]')";
-    await wait("!" + bell + ".innerText.includes('1')");
+    const visible = "document.body.innerText.includes('Kevés a szabad hely')";
+    await wait("!" + visible);
     await switchTo("a", "teal");
-    await wait(bell + ".innerText.includes('1')");
-    await run(bell + ".click()");
-    await wait("document.body.innerText.includes('Kevés a szabad hely')");
+    await wait(visible);
     await run(
-      "document.querySelector('[aria-label=\"Mind olvasottnak jelölése\"]').click()",
+      "document.querySelector('[aria-label=\"Értesítés bezárása\"]').click()",
     );
-    await wait("!" + bell + ".innerText.includes('1')");
-    assert.ok(
-      await run("document.body.innerText.includes('Kevés a szabad hely')"),
-    );
+    await wait("!" + visible);
+    await switchTo("b", "sky");
+    await switchTo("a", "teal");
+    assert.ok(!(await run(visible)));
     console.log("PROFILE_UI_OK");
   })
   .catch((e) => {

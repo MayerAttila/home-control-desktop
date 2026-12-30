@@ -73,7 +73,7 @@ app
       `localStorage.setItem("hc.discover.v1",JSON.stringify([{id:"tv:5",title:"Sorozat"},{id:"movie:1",title:"Film"}])); `,
     );
     await w.loadFile(path.resolve("dist/index.html"));
-    await wait('document.body.innerText.includes("Mai premierek")');
+    await wait('document.body.innerText.includes("Új megjelenés")');
     assert.equal(
       await run('localStorage.getItem("hc.personal.migrated")'),
       "test",
