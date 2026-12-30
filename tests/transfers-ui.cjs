@@ -78,6 +78,10 @@ app
     await w.loadFile(path.resolve("dist/index.html"));
     await click("Letöltések");
     await wait('document.body.innerText.includes("Jellyfin 2/2")');
+    const loaded = require("node:events").once(w.webContents, "did-finish-load");
+    w.webContents.reload();
+    await loaded;
+    await wait('document.body.innerText.includes("Jellyfin 2/2")');
     await click("Nézhető");
     await wait('!document.body.innerText.includes("Missing")');
     await run('document.querySelector("article details summary").click()');
