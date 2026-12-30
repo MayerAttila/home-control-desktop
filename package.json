@@ -63,6 +63,7 @@
           "service.cjs",
           "http.cjs",
           "cast.cjs",
+          "storage.cjs",
           "personal.cjs",
           "batch.cjs",
           "importer.cjs",

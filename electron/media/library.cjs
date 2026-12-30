@@ -82,13 +82,18 @@ async function library(win, action, p = {}, progress) {
       return {};
     }
     if (action === "jetson") return await require("../jetson.cjs")();
+    if (action === "storage" && jellyfin.externalLibrary()) {
+      if (!(await jellyfin.request("profile")).active)
+        return { readOnly: true };
+      return await jellyfin.request("storage");
+    }
     if (
-      ["storage", "pick", "pickFolder", "preview", "import"].includes(action) &&
+      ["pick", "pickFolder", "preview", "import"].includes(action) &&
       jellyfin.externalLibrary()
     ) {
       return {
         error:
-          "A távoli tárhelyhez és az importhoz csatlakoztasd a Home Control Media szolgáltatást.",
+          "A távoli importhoz csatlakoztasd a Home Control Media szolgáltatást.",
       };
     }
     if (action === "storage") return await local("storage", { root });

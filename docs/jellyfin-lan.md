@@ -4,4 +4,4 @@ For standalone desktop mode, place a file called `jellyfin-url.txt` in Electron'
 
 The local Media worker uses this origin for authentication, playback, web links and webOS connection checks. Each server has its own encrypted desktop session file. Link the profile with Quick Connect on first use. On the TV, confirm the new address in the native client and enable automatic connection.
 
-Without the file the app uses the original local Jellyfin instance. Managed API mode uses the server configuration instead. Storage statistics and imports for a separate server require the managed Media service. Standalone mode blocks these operations to avoid modifying local library files.
+Without the file the app uses the original local Jellyfin instance. Managed API mode uses the server configuration instead. Standalone mode reads disk usage from the Jellyfin storage API for authorized profiles and totals indexed video and audio files. Remote imports require the managed Media service. Local moves are blocked to avoid changing the old library.
