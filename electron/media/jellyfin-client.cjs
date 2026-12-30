@@ -158,4 +158,15 @@ async function loadId() {
   }
   return id;
 }
-module.exports = { clientId, request, stream, open, managed, externalLibrary };
+function directImport() {
+  return externalLibrary() && settings().directImport === true;
+}
+module.exports = {
+  clientId,
+  request,
+  stream,
+  open,
+  managed,
+  externalLibrary,
+  directImport,
+};

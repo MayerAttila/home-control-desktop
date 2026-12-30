@@ -8,6 +8,7 @@ const { app, dialog, shell } = require("electron");
 const path = require("node:path");
 const files = require("./importer.cjs");
 const jellyfin = require("./jellyfin-client.cjs");
+const direct = require("./ssh-import.cjs")(jellyfin, files);
 let selection,
   moving = false;
 const root = path.join(
@@ -85,11 +86,28 @@ async function library(win, action, p = {}, progress) {
     if (action === "storage" && jellyfin.externalLibrary()) {
       if (!(await jellyfin.request("profile")).active)
         return { readOnly: true };
-      return await jellyfin.request("storage");
+      const stats = await jellyfin.request("storage");
+      if (!jellyfin.directImport() || stats.error) return stats;
+      const access = await jellyfin.request("importAccess");
+      if (!access?.allowed) return stats;
+      const types = {
+        "/data/movies": "movies",
+        "/data/series": "tvshows",
+        "/data/music": "music",
+      };
+      return {
+        ...stats,
+        managed: true,
+        readOnly: false,
+        folders: stats.folders
+          .filter((f) => types[f.location])
+          .map((f) => ({ ...f, type: types[f.location] })),
+      };
     }
     if (
       ["pick", "pickFolder", "preview", "import"].includes(action) &&
-      jellyfin.externalLibrary()
+      jellyfin.externalLibrary() &&
+      !jellyfin.directImport()
     ) {
       return {
         error:
@@ -123,6 +141,10 @@ async function library(win, action, p = {}, progress) {
       if (moving) throw Error("Import folyamatban.");
       moving = true;
       try {
+        if (jellyfin.directImport())
+          return await direct(action, p, selection, progress, (options) =>
+            dialog.showMessageBox(win, options),
+          );
         if (jellyfin.managed)
           return await remote.transfer(
             action,

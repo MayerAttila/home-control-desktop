@@ -24,6 +24,18 @@ function settings(dir) {
   )
     throw Error("Érvénytelen helyi Jellyfin-szervercím.");
   const key = createHash("sha256").update(url.origin).digest("hex");
-  return { serverUrl: url.origin, vault: "jellyfin-session-" + key + ".bin" };
+  let directImport = false;
+  try {
+    directImport =
+      fs.readFileSync(path.join(dir, "jetson-import.txt"), "utf8").trim() ===
+      url.origin;
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+  return {
+    directImport,
+    serverUrl: url.origin,
+    vault: "jellyfin-session-" + key + ".bin",
+  };
 }
 module.exports = settings;

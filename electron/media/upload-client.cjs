@@ -95,6 +95,7 @@ module.exports = function remote(jellyfin, files) {
           }
         }
         await check();
+        progress(i, rows.length, row.file + " · Ellenőrzés a szerveren");
         const result = await call(owner, "finish", {
           id,
           digest: hash.digest("hex"),
