@@ -2,12 +2,13 @@ const { app, ipcMain } = require("electron");
 module.exports = function registerIpc(wc, url, menu, test) {
   const win = require("electron").BrowserWindow.fromWebContents(wc);
   const api = require("../api-client.cjs").client;
-  const mediaBridge = require("../media-bridge.cjs")(api);
+
   const paired =
     !test &&
     !api.configured &&
     require("../media/jellyfin-client.cjs").directImport();
   const local = paired ? require("../ssh-transfers.cjs") : null;
+  const mediaBridge = require("../media-bridge.cjs")(local || api);
   const downloads = require("../downloads.cjs")(local || api);
   ipcMain.handle("downloads", (event, action, input) => {
     if (

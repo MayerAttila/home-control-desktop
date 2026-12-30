@@ -19,6 +19,10 @@ const opts = [
 ];
 
 function request(route, body) {
+  // Local transfers are already listed by qBittorrent in Downloads.
+  if (route === "media/downloads" && !body)
+    return Promise.resolve({ jobs: [] });
+  const search = route === "media/releases/search";
   return new Promise((resolve, reject) => {
     const child = spawn(
       ssh,
@@ -33,7 +37,7 @@ function request(route, body) {
     const fail = () =>
       reject(
         Error(
-          body
+          body && !search
             ? "Nincs visszaigazolás. Frissítsd a listát újabb próbálkozás előtt."
             : "A Jetson letöltéskezelője nem érhető el.",
         ),
@@ -49,7 +53,8 @@ function request(route, body) {
       try {
         const reply = JSON.parse(data);
         if (reply.error) return reject(Error(reply.error));
-        if (body && !reply.accepted && !reply.ok) return fail();
+        if (search && !Array.isArray(reply.releases)) return fail();
+        if (body && !search && !reply.accepted && !reply.ok) return fail();
         resolve(reply);
       } catch {
         fail();
