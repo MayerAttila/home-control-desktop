@@ -21,6 +21,20 @@ const root = path.join(
 );
 async function library(win, action, p = {}, progress) {
   try {
+    if (action === "acquisitionStatus" || action === "acquisitionRequest") {
+      const submit = action === "acquisitionRequest";
+      if (!jellyfin.directImport())
+        return submit ? { error: "A Jetson nincs párosítva." } : {};
+      if (p.episode != null || (submit && p.confirmed !== true))
+        return { error: "Erősítsd meg a film vagy évad igénylését." };
+      const { owner, allowed } = await jellyfin.request("importAccess");
+      if (!owner || !allowed)
+        return { error: "A Seerrhez kapcsolt Jellyfin-adminprofil szükséges." };
+      return await require("../ssh-transfers.cjs").request(
+        submit ? "media/acquisition/request" : "media/acquisition/status",
+        { id: p.id, season: p.season, owner, confirmed: submit },
+      );
+    }
     if (action === "profile") {
       try {
         return {

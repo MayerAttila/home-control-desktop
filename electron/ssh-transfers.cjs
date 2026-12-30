@@ -37,8 +37,10 @@ function request(route, body) {
     const fail = () =>
       reject(
         Error(
-          body && !search
-            ? "Nincs visszaigazolás. Frissítsd a listát újabb próbálkozás előtt."
+          body && !search && route !== "media/acquisition/status"
+            ? route === "media/acquisition/request"
+              ? "Nincs visszaigazolás. Frissítsd az igény állapotát."
+              : "Nincs visszaigazolás. Frissítsd a listát újabb próbálkozás előtt."
             : "A Jetson letöltéskezelője nem érhető el.",
         ),
       );
