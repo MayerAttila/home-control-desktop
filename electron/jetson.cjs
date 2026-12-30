@@ -65,7 +65,14 @@ module.exports = async function jetson(
         uptime: s.uptime,
         temp: Number.isFinite(s.temp) ? s.temp : null,
         gpu: Number.isFinite(s.gpu) ? s.gpu : null,
-        services: ["Jellyfin", "qBittorrent", "Seerr"].map((name) => ({
+        services: [
+          "Jellyfin",
+          "qBittorrent",
+          "Seerr",
+          "Radarr",
+          "Sonarr",
+          "Prowlarr",
+        ].map((name) => ({
           name,
           online: s.services?.[name] === true,
         })),
