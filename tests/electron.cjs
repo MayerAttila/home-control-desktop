@@ -34,20 +34,17 @@ module.exports = async function smoke(win, show, stop) {
       "document.querySelector('#tv-list').options[1].text.includes('Teszt TV')",
     ),
   );
-  const tvMode = async (i) =>
-    run(
-      "document.querySelectorAll('[aria-label=\"TV funkciók\"] button')[" +
-        i +
-        "].click()",
-    );
-  await tvMode(2);
+  check(
+    await run(
+      "!!document.querySelector('#disconnect-screen')?.offsetWidth && !!document.querySelector('#tv-list')?.offsetWidth",
+    ),
+  );
   check(await run("document.body.innerText.includes('Médiafájl küldése')"));
   check.equal((await run("window.desktop.media('status')")).active, false);
   await run("document.querySelectorAll('nav button')[2].click()");
   check(await run("!document.body.innerText.includes('Médiafájl küldése')"));
   await require("./library-ui.cjs")(run);
   await run("document.querySelectorAll('nav button')[1].click()");
-  await tvMode(1);
   await run("document.querySelector('#disconnect-screen').click()");
   for (
     let i = 0;
