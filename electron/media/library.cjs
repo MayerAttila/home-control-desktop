@@ -35,7 +35,8 @@ async function library(win, action, p = {}, progress) {
     }
     if (jellyfin.managed && action === "storage")
       return { ...(await remote.storage()), managed: true };
-    if (action === "web") return await jellyfin.open(p.id);
+    if (action === "web")
+      return await jellyfin.open(p.id, p.quickConnect === true);
     if (action === "trailer") {
       const url = new URL(p.url);
       if (

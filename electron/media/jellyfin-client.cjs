@@ -124,7 +124,7 @@ async function stream(req) {
     return new Response(null, { status: 502 });
   }
 }
-async function open(id) {
+async function open(id, quickConnect = false) {
   const { online, url } = await request("serverStatus");
   if (!online || !/^https?:\/\/[a-zA-Z0-9.-]+(:\d+)?$/.test(url))
     throw Error("A Jellyfin nem érhető el.");
@@ -132,7 +132,12 @@ async function open(id) {
     throw Error("Állítsd be a Jellyfin böngészőcímét.");
   if (id && !/^[a-f0-9]{32}$/i.test(id)) throw Error("Hibás azonosító.");
   await shell.openExternal(
-    url + (id ? "/web/#/details?id=" + id : "/web/index.html"),
+    url +
+      (quickConnect
+        ? "/web/index.html#/quickconnect"
+        : id
+          ? "/web/#/details?id=" + id
+          : "/web/index.html"),
   );
   return {};
 }
