@@ -82,7 +82,8 @@ async function library(win, action, p = {}, progress) {
       }
       return {};
     }
-    if (action === "jetson") return await require("../jetson.cjs")();
+    if (action === "jetson")
+      return await require("../jetson.cjs")(undefined, jellyfin.directImport());
     if (action === "storage" && jellyfin.externalLibrary()) {
       if (!(await jellyfin.request("profile")).active)
         return { readOnly: true };

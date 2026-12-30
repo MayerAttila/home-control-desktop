@@ -1,12 +1,49 @@
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const path = require("node:path");
+
+async function sshStatus() {
+  const ssh =
+    process.platform === "win32"
+      ? path.join(process.env.SystemRoot, "System32", "OpenSSH", "ssh.exe")
+      : "ssh";
+  try {
+    const { stdout } = await promisify(execFile)(
+      ssh,
+      [
+        "-nT",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        "-o",
+        "ConnectTimeout=5",
+        "jetson",
+        "curl -q -fsS --noproxy '*' --retry 2 --retry-connrefused --retry-delay 1 --max-time 4 http://127.0.0.1:8765/status",
+      ],
+      { windowsHide: true, timeout: 11000, maxBuffer: 16384 },
+    );
+    return JSON.parse(stdout);
+  } catch {
+    throw Error(
+      "A Jetson monitor nem válaszol. Ellenőrizd az SSH-kapcsolatot és a Monitor szolgáltatást.",
+    );
+  }
+}
+
 module.exports = async function jetson(
   api = require("./api-client.cjs").client,
+  direct = false,
+  readLocal = sshStatus,
 ) {
   try {
-    if (!api.configured)
+    if (!api.configured && !direct)
       return {
         error: "A Jetson nem érhető el. Állítsd be a Home Control API-t.",
       };
-    const s = await api.request("monitor/status");
+    const s = api.configured
+      ? await api.request("monitor/status")
+      : await readLocal();
     if (
       s.version !== 1 ||
       !Number.isFinite(s.uptime) ||
