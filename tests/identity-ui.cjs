@@ -18,8 +18,15 @@ app
     const run = (script) => win.webContents.executeJavaScript(script);
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     let user = null;
-    let logins = 0;
+    let logins = 0,
+      logouts = 0;
+    let offline = false;
     ipcMain.handle("library", (_, action, p) => {
+      if (action === "identity" && p.op === "logout") {
+        logouts++;
+        user = null;
+        return offline ? { error: "offline" } : { ok: true };
+      }
       if (action === "identity" && p.op === "login") {
         logins++;
         if (logins === 1) return new Promise(() => {});
@@ -82,11 +89,39 @@ app
       1,
     );
     assert.ok(await run("!document.querySelector('#library-import')"));
+    const logout = () =>
+      run(
+        `document.querySelector('[aria-label="Kijelentkezés a Home Controlból"]').click()`,
+      );
+    const loggedOut =
+      "!!document.querySelector('form button:enabled') && !document.querySelector('aside')";
+    await run("localStorage.room='private';void 0");
+    await logout();
+    await until(loggedOut);
+    assert.equal(logouts, 1);
+    assert.ok(
+      await run(
+        "!localStorage.room && !sessionStorage.getItem('hc.activePage') && !document.body.innerText.includes('Próbafilm')",
+      ),
+    );
+    await run(
+      `window.setInterval=(fn,ms,...args)=>window.setTimeout(fn,ms===15000?400:ms,...args);void 0`,
+    );
+    await submit();
+    await until("document.body.innerText.includes('Próbafilm')");
+    user = null;
+    await until(loggedOut);
+    assert.equal(logouts, 1);
     user = { id: "2", role: "admin", rights: {} };
     await load("document.querySelectorAll('aside nav button').length===8");
     await run("document.querySelectorAll('aside nav button')[7].click()");
     await new Promise((r) => setTimeout(r, 300));
     assert.ok(await run("document.body.innerText.includes('Új fiók')"));
+    offline = true;
+    await logout();
+    await until(loggedOut);
+    assert.equal(logouts, 2);
+    assert.ok(await run("document.body.innerText.includes('nem igazolta')"));
     console.log("IDENTITY_UI_OK");
   })
   .catch((e) => {

@@ -35,7 +35,14 @@ function create(dir) {
     maxFreeSockets: 3,
     timeout: 30000,
   });
-  let credentials, session;
+  let credentials,
+    session,
+    generation = 0;
+  function clearSession() {
+    generation++;
+    session = undefined;
+    require("./media/web-window.cjs").close();
+  }
   function send(route, method, data, headers, timeout, streamSignal) {
     return new Promise((resolve, reject) => {
       if (!credentials) {
@@ -118,6 +125,8 @@ function create(dir) {
       (binary ||
         route === "media/downloads" ||
         route === "media/acquisition/request");
+    const op = route === "identity" ? body.op : null;
+    const owner = op === "login" ? ++generation : generation;
     let result, status;
     try {
       const data = post
@@ -125,7 +134,7 @@ function create(dir) {
           ? Buffer.from(body)
           : Buffer.from(JSON.stringify(body))
         : undefined;
-      const response = await send(
+      const pending = send(
         route,
         post ? "POST" : "GET",
         data,
@@ -136,12 +145,17 @@ function create(dir) {
                 : "application/json",
             }
           : {},
-        route === "media/import" && body.op === "finish"
-          ? 1810000
-          : route === "devices/tv"
-            ? 245000
-            : 95000,
+        ["login", "me", "logout"].includes(op)
+          ? 12000
+          : route === "media/import" && body.op === "finish"
+            ? 1810000
+            : route === "devices/tv"
+              ? 245000
+              : 95000,
       );
+      // send has already captured the old token for server-side revocation.
+      if (op === "logout") clearSession();
+      const response = await pending;
       status = response.status;
       result = JSON.parse(response.bytes.toString());
       if (
@@ -171,11 +185,10 @@ function create(dir) {
           : result.error?.message) || "A Jetson elutasította a kérést.",
       );
     if (route === "identity") {
-      if (body.op === "login" && result.session) session = result.session;
-      if (body.op === "logout" || (body.op === "me" && !result.user))
-        session = undefined;
-      if (body.op === "logout" || (body.op === "me" && !result.user))
-        require("./media/web-window.cjs").close();
+      if (owner === generation) {
+        if (op === "login" && result.session) session = result.session;
+        if (op === "me" && !result.user && session) clearSession();
+      }
       delete result.session;
     }
     return result;
