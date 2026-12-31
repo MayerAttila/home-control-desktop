@@ -7,7 +7,9 @@ module.exports = function registerIpc(wc, url, menu, test) {
     !test &&
     !api.configured &&
     require("../media/jellyfin-client.cjs").directImport();
-  const local = paired ? require("../ssh-transfers.cjs") : null;
+  const local = paired
+    ? require("../paired-api.cjs").hybrid(require("../ssh-transfers.cjs"))
+    : null;
   const mediaBridge = require("../media-bridge.cjs")(local || api);
   const downloads = require("../downloads.cjs")(local || api);
   ipcMain.handle("downloads", (event, action, input) => {

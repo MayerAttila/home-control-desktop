@@ -34,7 +34,10 @@ async function sshStatus() {
 module.exports = async function jetson(
   api = require("./api-client.cjs").client,
   direct = false,
-  readLocal = sshStatus,
+  readLocal = () => {
+    const paired = require("./paired-api.cjs").paired();
+    return paired ? paired.request("monitor/status") : sshStatus();
+  },
 ) {
   try {
     if (!api.configured && !direct)
