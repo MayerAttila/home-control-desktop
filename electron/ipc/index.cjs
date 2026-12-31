@@ -8,6 +8,15 @@ module.exports = function registerIpc(wc, url, menu, test) {
     !api.configured &&
     require("../media/jellyfin-client.cjs").directImport();
   const local = paired ? require("../paired-api.cjs").required() : null;
+  async function access(page, write = false) {
+    if (!local) return true;
+    const { user } = await local.request("identity", { op: "me" });
+    return (
+      user?.role === "admin" ||
+      user?.rights?.[page] === "write" ||
+      (!write && user?.rights?.[page] === "read")
+    );
+  }
   const mediaBridge = require("../media-bridge.cjs")(local || api);
   const downloads = require("../downloads.cjs")(local || api);
   ipcMain.handle("downloads", (event, action, input) => {
@@ -34,13 +43,27 @@ module.exports = function registerIpc(wc, url, menu, test) {
     );
   });
   const track = require("../media/import-status.cjs")(win, test);
-  ipcMain.handle("library", (event, action, payload) => {
+  ipcMain.handle("library", async (event, action, payload) => {
     if (
       event.sender !== wc ||
       event.senderFrame !== wc.mainFrame ||
       wc.getURL() !== url
     )
       throw Error("Invalid sender");
+    if (
+      [
+        "pick",
+        "pickFolder",
+        "preview",
+        "import",
+        "importProgress",
+        "dismissImport",
+      ].includes(action) &&
+      !(await access("library", true))
+    )
+      return { error: "Nincs jogosultság." };
+    if (action === "web" && !(await access("library")))
+      return { error: "Nincs jogosultság." };
     return track(action, payload, (progress) =>
       test
         ? require("../../tests/library-fixture.cjs")(action, payload, progress)
@@ -70,13 +93,20 @@ module.exports = function registerIpc(wc, url, menu, test) {
     }
     return require("../weather.cjs")(action, input);
   });
-  ipcMain.handle("media", (event, action, ip) => {
+  ipcMain.handle("media", async (event, action, ip) => {
     if (
       event.sender !== wc ||
       event.senderFrame !== wc.mainFrame ||
       wc.getURL() !== url
     )
       throw new Error("Invalid sender");
+    if (
+      !(await access(
+        action === "jellyfin" ? "library" : "tv",
+        action !== "jellyfin",
+      ))
+    )
+      return { error: "Nincs jogosultság." };
     return media(action, ip);
   });
   let testPower = "on";

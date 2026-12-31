@@ -138,6 +138,10 @@ async function open(id, quickConnect = false) {
   if (managed && ["127.0.0.1", "localhost"].includes(new URL(url).hostname))
     throw Error("Állítsd be a Jellyfin böngészőcímét.");
   if (id && !/^[a-f0-9]{32}$/i.test(id)) throw Error("Hibás azonosító.");
+  if (directImport() && !quickConnect) {
+    await require("./web-window.cjs").open(url, id);
+    return {};
+  }
   await shell.openExternal(
     url +
       (quickConnect

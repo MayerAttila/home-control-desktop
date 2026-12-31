@@ -10,6 +10,7 @@ const reads = new Set([
   "media/downloads",
 ]);
 const writes = new Set([
+  "identity",
   "household",
   "media/jellyfin",
   "media/catalog",
@@ -34,7 +35,7 @@ function create(dir) {
     maxFreeSockets: 3,
     timeout: 30000,
   });
-  let credentials;
+  let credentials, session;
   function send(route, method, data, headers, timeout, streamSignal) {
     return new Promise((resolve, reject) => {
       if (!credentials) {
@@ -62,6 +63,7 @@ function create(dir) {
           headers: {
             ...headers,
             ...(data ? { "Content-Length": data.length } : {}),
+            ...(session ? { "X-HC-Session": session } : {}),
             Authorization: "Bearer " + token,
           },
         },
@@ -168,6 +170,14 @@ function create(dir) {
           ? result.error
           : result.error?.message) || "A Jetson elutasította a kérést.",
       );
+    if (route === "identity") {
+      if (body.op === "login" && result.session) session = result.session;
+      if (body.op === "logout" || (body.op === "me" && !result.user))
+        session = undefined;
+      if (body.op === "logout" || (body.op === "me" && !result.user))
+        require("./media/web-window.cjs").close();
+      delete result.session;
+    }
     return result;
   }
   return {

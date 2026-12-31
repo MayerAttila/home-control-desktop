@@ -37,6 +37,12 @@ async function library(win, action, p = {}, progress) {
           { id: p.id, season: p.season, owner, confirmed: submit },
         );
     }
+    if (action === "identity" && p?.op === "webSession")
+      return { error: "Tiltott művelet." };
+    if (action === "identity")
+      return jellyfin.directImport()
+        ? await require("../paired-api.cjs").required().request("identity", p)
+        : { local: true };
     if (action === "household")
       return jellyfin.directImport()
         ? await require("../paired-api.cjs").required().request("household", p)
