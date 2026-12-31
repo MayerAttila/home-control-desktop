@@ -37,6 +37,10 @@ function start() {
 module.exports = async function tv(action, ip, mac, mediaUrl) {
   const payload = { action, ip, mac, mediaUrl };
   try {
+    if (media.directImport())
+      return await require("../paired-api.cjs")
+        .required()
+        .request("devices/tv", payload);
     if (client.configured)
       return await client.tv(await media.clientId(), payload);
     child ??= start();

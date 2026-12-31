@@ -46,6 +46,13 @@ async function start() {
   if (managed) {
     return client.jellyfin(await clientId());
   }
+  if (directImport()) {
+    const api = require("../paired-api.cjs").required();
+    return {
+      call: (action, input) => api.request("media/jellyfin", { action, input }),
+      stream: api.stream,
+    };
+  }
   const { serverUrl, vault } = settings();
   const file = path.join(dir, vault);
   const initial = await read(file);

@@ -66,6 +66,7 @@ app
       }
       throw Error(s);
     };
+    await wait("document.querySelectorAll('aside nav button').length > 2");
     await run("document.querySelectorAll('aside nav button')[2].click()");
     await wait("document.body.innerText.includes('Film a')");
     await run("document.querySelector('[aria-label=Profilváltás]').click()");

@@ -54,7 +54,11 @@ function local(input, token) {
   });
 }
 module.exports = async function discovery(action, p = {}) {
-  const managed = client.configured;
+  const api =
+    !client.configured && require("./jellyfin-client.cjs").directImport()
+      ? require("../paired-api.cjs").required()
+      : client;
+  const managed = api.configured;
   const file = path.join(app.getPath("userData"), "tmdb.bin");
   if (action !== "discover") {
     if (managed) return { error: "A katalógust a szerveren állíthatod be." };
@@ -89,7 +93,7 @@ module.exports = async function discovery(action, p = {}) {
   let result;
   if (managed) {
     try {
-      result = await client.request("media/catalog", p);
+      result = await api.request("media/catalog", p);
     } catch (e) {
       return { managed: true, error: e.message };
     }

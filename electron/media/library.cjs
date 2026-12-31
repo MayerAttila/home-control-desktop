@@ -37,6 +37,10 @@ async function library(win, action, p = {}, progress) {
           { id: p.id, season: p.season, owner, confirmed: submit },
         );
     }
+    if (action === "household")
+      return jellyfin.directImport()
+        ? await require("../paired-api.cjs").required().request("household", p)
+        : {};
     if (action === "profile") {
       try {
         return {

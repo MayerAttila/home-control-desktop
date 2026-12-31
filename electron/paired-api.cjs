@@ -10,6 +10,10 @@ const reads = new Set([
   "media/downloads",
 ]);
 const writes = new Set([
+  "household",
+  "media/jellyfin",
+  "media/catalog",
+  "devices/tv",
   "media/releases/search",
   "media/downloads",
   "media/control",
@@ -31,7 +35,7 @@ function create(dir) {
     timeout: 30000,
   });
   let credentials;
-  function send(route, method, data, headers, timeout) {
+  function send(route, method, data, headers, timeout, streamSignal) {
     return new Promise((resolve, reject) => {
       if (!credentials) {
         const hostname = read("host"),
@@ -54,7 +58,7 @@ function create(dir) {
           path: "/api/v1/" + route,
           agent,
           rejectUnauthorized: true,
-          signal: AbortSignal.timeout(timeout),
+          signal: streamSignal || AbortSignal.timeout(timeout),
           headers: {
             ...headers,
             ...(data ? { "Content-Length": data.length } : {}),
@@ -62,6 +66,23 @@ function create(dir) {
           },
         },
         (res) => {
+          if (streamSignal) {
+            const headers = new Headers();
+            for (const key of [
+              "content-type",
+              "content-length",
+              "content-range",
+              "accept-ranges",
+              "cache-control",
+            ])
+              if (res.headers[key]) headers.set(key, res.headers[key]);
+            return resolve(
+              new Response(require("node:stream").Readable.toWeb(res), {
+                status: res.statusCode,
+                headers,
+              }),
+            );
+          }
           const parts = [];
           let size = 0;
           res.on("error", reject);
@@ -113,7 +134,11 @@ function create(dir) {
                 : "application/json",
             }
           : {},
-        route === "media/import" && body.op === "finish" ? 1810000 : 95000,
+        route === "media/import" && body.op === "finish"
+          ? 1810000
+          : route === "devices/tv"
+            ? 245000
+            : 95000,
       );
       status = response.status;
       result = JSON.parse(response.bytes.toString());
@@ -148,6 +173,18 @@ function create(dir) {
   return {
     configured: true,
     request,
+    stream(path, range, signal) {
+      if (!/^\/[0-9a-f]{32}(?:\?[^#\s]*)?$/i.test(path))
+        throw Error("Hibás videócím.");
+      return send(
+        "media/video" + path,
+        "GET",
+        null,
+        range ? { Range: range } : {},
+        0,
+        signal || new AbortController().signal,
+      );
+    },
     connect: () => require("./seerr-local.cjs")(send),
   };
 }
