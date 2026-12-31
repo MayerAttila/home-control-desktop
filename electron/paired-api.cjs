@@ -26,7 +26,7 @@ const writes = new Set([
   "media/import",
 ]);
 
-function create(dir) {
+function create(dir, vault) {
   if (!dir || !fs.existsSync(dir)) return null;
   const read = (name) => fs.readFileSync(path.join(dir, name), "utf8").trim();
   const agent = new https.Agent({
@@ -38,10 +38,41 @@ function create(dir) {
   let credentials,
     session,
     generation = 0;
+  const file = path.join(dir, "remembered.bin");
+  function forget() {
+    if (vault) fs.rmSync(file, { force: true });
+  }
+  const restored = (async () => {
+    if (!vault || !fs.existsSync(file)) return;
+    try {
+      const { result: value } = await vault.decryptStringAsync(
+        fs.readFileSync(file),
+      );
+      if (/^[a-z0-9]{32}$/.test(value)) session = value;
+    } catch {
+      /* Require a fresh login when Windows cannot decrypt the session. */
+    }
+  })();
+  async function remember(value, owner) {
+    if (
+      !(await vault?.isAsyncEncryptionAvailable()) ||
+      (process.platform === "linux" &&
+        vault.getSelectedStorageBackend?.() === "basic_text")
+    )
+      throw Error(
+        "A titkosított tároló nem érhető el. Próbáld az Emlékezz rám nélkül.",
+      );
+    const temp = file + ".tmp";
+    const sealed = await vault.encryptStringAsync(value);
+    if (owner !== generation) return;
+    fs.writeFileSync(temp, sealed, { mode: 0o600 });
+    fs.renameSync(temp, file);
+  }
   function clearSession() {
     generation++;
     session = undefined;
     require("./media/web-window.cjs").close();
+    forget();
   }
   function send(route, method, data, headers, timeout, streamSignal) {
     return new Promise((resolve, reject) => {
@@ -114,6 +145,7 @@ function create(dir) {
     });
   }
   async function request(route, body) {
+    if (vault) await restored;
     const post = body !== undefined;
     if (!(post ? writes : reads).has(route))
       throw Error("Nem engedélyezett API-művelet.");
@@ -186,7 +218,11 @@ function create(dir) {
       );
     if (route === "identity") {
       if (owner === generation) {
-        if (op === "login" && result.session) session = result.session;
+        if (op === "login" && result.session) {
+          if (body.remember === true) await remember(result.session, owner);
+          else forget();
+          if (owner === generation) session = result.session;
+        }
         if (op === "me" && !result.user && session) clearSession();
       }
       delete result.session;
@@ -216,6 +252,7 @@ function paired() {
   const root = process.env.LOCALAPPDATA;
   return (current ??= create(
     root && path.join(root, "HomeControl", "JetsonApi"),
+    process.versions.electron ? require("electron").safeStorage : undefined,
   ));
 }
 function required() {

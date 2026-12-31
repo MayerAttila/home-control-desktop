@@ -29,6 +29,7 @@ app
       }
       if (action === "identity" && p.op === "login") {
         logins++;
+        if (logins === 2) assert.equal(p.remember, true);
         if (logins === 1) return new Promise(() => {});
         user = { id: "1", role: "user", rights: { library: "read" } };
         return { user };
@@ -68,10 +69,17 @@ app
       0,
     );
     await until("!!document.querySelector('form button:enabled')");
+    await run("document.querySelector('form button[type=button]').click()");
+    await until(
+      "!!document.querySelector('input[autocomplete=one-time-code]')",
+    );
+    await run("document.querySelector('form button[type=button]').click()");
+    await until("document.body.innerText.includes('Emlékezz rám')");
+    await run("document.querySelector('input[type=checkbox]').click()");
     await run(`const originalTimer=window.setTimeout;
     window.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms===15000?60:ms,...args);void 0`);
     const submit = () =>
-      run(`for(const field of document.querySelectorAll("form input")){
+      run(`for(const field of document.querySelectorAll("form input:not([type=checkbox])")){
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,"test-input");
       field.dispatchEvent(new Event("input",{bubbles:true}));
     }
