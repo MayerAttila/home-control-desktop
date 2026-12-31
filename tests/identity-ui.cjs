@@ -16,8 +16,16 @@ app
       },
     });
     const run = (script) => win.webContents.executeJavaScript(script);
+    win.webContents.on("will-navigate", (e) => e.preventDefault());
     let user = null;
+    let logins = 0;
     ipcMain.handle("library", (_, action, p) => {
+      if (action === "identity" && p.op === "login") {
+        logins++;
+        if (logins === 1) return new Promise(() => {});
+        user = { id: "1", role: "user", rights: { library: "read" } };
+        return { user };
+      }
       if (action === "identity")
         return p.op === "me" ? { user } : { users: [], profiles: [] };
       if (action === "profile")
@@ -38,6 +46,9 @@ app
     ipcMain.on("state", () => {});
     async function load(test) {
       await win.loadFile(path.resolve("dist/index.html"));
+      await until(test);
+    }
+    async function until(test) {
       for (let i = 0; i < 80; i++) {
         if (await run(test)) return;
         await new Promise((r) => setTimeout(r, 60));
@@ -49,8 +60,23 @@ app
       await run("document.querySelectorAll('aside nav button').length"),
       0,
     );
-    user = { id: "1", role: "user", rights: { library: "read" } };
-    await load("document.body.innerText.includes('Próbafilm')");
+    await until("!!document.querySelector('form button:enabled')");
+    await run(`const originalTimer=window.setTimeout;
+    window.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms===15000?60:ms,...args);void 0`);
+    const submit = () =>
+      run(`for(const field of document.querySelectorAll("form input")){
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,"test-input");
+      field.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    document.querySelector("form button").click()`);
+    await submit();
+    await until(
+      "document.body.innerText.includes('időtúllépés') && !!document.querySelector('form button:enabled')",
+    );
+    await run("window.setTimeout=originalTimer;void 0");
+    await submit();
+    await until("document.body.innerText.includes('Próbafilm')");
+    assert.equal(logins, 2);
     assert.equal(
       await run("document.querySelectorAll('aside nav button').length"),
       1,
