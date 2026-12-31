@@ -3,16 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { create, hybrid } from "../electron/paired-api.cjs";
+import { create } from "../electron/paired-api.cjs";
 import monitor from "../electron/jetson.cjs";
 import bridge from "../electron/media-bridge.cjs";
 
-test("Paired reads use HTTPS while writes and transfer history keep the original backend", async () => {
+test("Paired reads, writes and history use the same API", async () => {
   const calls = [];
-  const legacy = {
-    configured: true,
-    request: async (route) => calls.push("ssh " + route),
-  };
+
   const api = {
     configured: true,
     request: async (route) => {
@@ -21,7 +18,7 @@ test("Paired reads use HTTPS while writes and transfer history keep the original
       return { version: 1, total: 42, free: 17, cpu: 1, memory: 2, uptime: 3 };
     },
   };
-  const client = hybrid(legacy, api);
+  const client = api;
   assert.equal(
     (await monitor(client, true, () => assert.fail())).server.free,
     17,
@@ -33,23 +30,16 @@ test("Paired reads use HTTPS while writes and transfer history keep the original
   assert.deepEqual(calls, [
     "api monitor/status",
     "api media/targets",
-    "ssh media/downloads",
-    "ssh media/transfers",
+    "api media/downloads",
+    "api media/transfers",
   ]);
-  assert.equal(hybrid(legacy, null), legacy);
 });
 
 test("An incomplete pairing never triggers a silent SSH retry", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "hc-pair-"));
   t.after(() => rmdirSync(dir));
-  const client = hybrid({ request: () => assert.fail() }, create(dir));
+  const client = create(dir);
   await assert.rejects(client.request("media/targets"), /HTTPS/);
-  await assert.rejects(
-    create(dir).request("media/downloads"),
-    /állapotlekérdezés/,
-  );
-  await assert.rejects(
-    client.request("monitor/status", {}),
-    /állapotlekérdezés/,
-  );
+  await assert.rejects(create(dir).request("media/delete"), /engedélyezett/);
+  await assert.rejects(client.request("monitor/status", {}), /engedélyezett/);
 });

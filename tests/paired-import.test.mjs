@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import direct from "../electron/media/ssh-import.cjs";
+import direct from "../electron/media/paired-import.cjs";
 
-test("Jetson preview requires the selected administrator before opening SSH", async () => {
+test("Jetson preview requires the selected administrator before contacting the API", async () => {
   const selection = new Map([["a", { file: "clip.mkv", bytes: 40 }]]);
   for (const access of [
     { allowed: false, owner: "me" },

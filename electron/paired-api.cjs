@@ -1,81 +1,171 @@
-// Main process only. The local pairing directory is private to the Windows user.
+// The paired laptop keeps its TLS credentials in the main process only.
 const fs = require("node:fs");
 const path = require("node:path");
 const https = require("node:https");
 const { isIPv4 } = require("node:net");
+const reads = new Set([
+  "monitor/status",
+  "media/targets",
+  "media/transfers",
+  "media/downloads",
+]);
+const writes = new Set([
+  "media/releases/search",
+  "media/downloads",
+  "media/control",
+  "media/transfers/control",
+  "media/uploads/movies",
+  "media/uploads/series",
+  "media/acquisition/status",
+  "media/acquisition/request",
+  "media/import",
+]);
 
-const routes = new Set(["monitor/status", "media/targets"]);
 function create(dir) {
   if (!dir || !fs.existsSync(dir)) return null;
   const read = (name) => fs.readFileSync(path.join(dir, name), "utf8").trim();
+  const agent = new https.Agent({
+    keepAlive: true,
+    maxSockets: 10,
+    maxFreeSockets: 3,
+    timeout: 30000,
+  });
+  let credentials;
+  function send(route, method, data, headers, timeout) {
+    return new Promise((resolve, reject) => {
+      if (!credentials) {
+        const hostname = read("host"),
+          token = read("token");
+        if (!isIPv4(hostname) || !/^[a-f0-9]{64}$/.test(token)) throw Error();
+        credentials = {
+          hostname,
+          token,
+          ca: read("server.crt"),
+          cert: read("client.crt"),
+          key: read("client.key"),
+        };
+      }
+      const { token, ...tls } = credentials;
+      const req = https.request(
+        {
+          ...tls,
+          port: 8780,
+          method,
+          path: "/api/v1/" + route,
+          agent,
+          rejectUnauthorized: true,
+          signal: AbortSignal.timeout(timeout),
+          headers: {
+            ...headers,
+            ...(data ? { "Content-Length": data.length } : {}),
+            Authorization: "Bearer " + token,
+          },
+        },
+        (res) => {
+          const parts = [];
+          let size = 0;
+          res.on("error", reject);
+          res.on("data", (chunk) => {
+            size += chunk.length;
+            if (size > 16777216) res.destroy(Error());
+            else parts.push(chunk);
+          });
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode,
+              headers: res.headers,
+              bytes: Buffer.concat(parts),
+            }),
+          );
+        },
+      );
+      req.on("error", reject);
+      req.end(data);
+    });
+  }
   async function request(route, body) {
-    if (!routes.has(route) || body !== undefined)
-      throw Error("Csak állapotlekérdezés engedélyezett.");
+    const post = body !== undefined;
+    if (!(post ? writes : reads).has(route))
+      throw Error("Nem engedélyezett API-művelet.");
+    const binary = body instanceof ArrayBuffer;
+    if (binary !== route.startsWith("media/uploads/"))
+      throw Error("Hibás feltöltés.");
+    const add =
+      post &&
+      (binary ||
+        route === "media/downloads" ||
+        route === "media/acquisition/request");
+    let result, status;
     try {
-      const hostname = read("host"),
-        token = read("token");
-      if (!isIPv4(hostname) || !/^[a-f0-9]{64}$/.test(token)) throw Error();
-      const raw = await new Promise((resolve, reject) => {
-        const req = https.get(
-          {
-            hostname,
-            port: 8780,
-            path: "/api/v1/" + route,
-            agent: false,
-            ca: read("server.crt"),
-            cert: read("client.crt"),
-            key: read("client.key"),
-            rejectUnauthorized: true,
-            signal: AbortSignal.timeout(10000),
-            headers: { Authorization: "Bearer " + token },
-          },
-          (res) => {
-            res.on("error", reject);
-            if (res.statusCode !== 200) {
-              res.resume();
-              reject(Error());
-              return;
+      const data = post
+        ? binary
+          ? Buffer.from(body)
+          : Buffer.from(JSON.stringify(body))
+        : undefined;
+      const response = await send(
+        route,
+        post ? "POST" : "GET",
+        data,
+        post
+          ? {
+              "Content-Type": binary
+                ? "application/octet-stream"
+                : "application/json",
             }
-            let text = "";
-            res.setEncoding("utf8");
-            res.on("data", (chunk) => {
-              text += chunk;
-              if (text.length > 65536) res.destroy(Error());
-            });
-            res.on("end", () => resolve(text));
-          },
-        );
-        req.on("error", reject);
-      });
-      const result = JSON.parse(raw);
+          : {},
+        route === "media/import" && body.op === "finish" ? 1810000 : 95000,
+      );
+      status = response.status;
+      result = JSON.parse(response.bytes.toString());
       if (
-        route === "media/targets"
-          ? !Array.isArray(result?.targets)
-          : result?.version !== 1
+        !result ||
+        typeof result !== "object" ||
+        Array.isArray(result) ||
+        status >= 500
       )
         throw Error();
-      return result;
+      if (
+        status === 200 &&
+        add &&
+        !(route === "media/acquisition/request" ? result.ok : result.accepted)
+      )
+        throw Error();
     } catch {
       throw Error(
-        "A Jetson HTTPS API nem érhető el. Ellenőrizd a kapcsolatot és a párosítást.",
+        add
+          ? "Nincs visszaigazolás. Ellenőrizd a Letöltések oldalt, mielőtt újra próbálod."
+          : "A Jetson HTTPS API nem érhető el. Ellenőrizd a kapcsolatot és a párosítást.",
       );
     }
+    if (status !== 200)
+      throw Error(
+        (typeof result.error === "string"
+          ? result.error
+          : result.error?.message) || "A Jetson elutasította a kérést.",
+      );
+    return result;
   }
-  return { configured: true, request };
-}
-
-function paired() {
-  const root = process.env.LOCALAPPDATA;
-  return create(root && path.join(root, "HomeControl", "JetsonApi"));
-}
-
-function hybrid(legacy, api = paired()) {
-  if (!api) return legacy;
   return {
-    ...legacy,
-    request(route, body) {
-      return (routes.has(route) ? api : legacy).request(route, body);
-    },
+    configured: true,
+    request,
+    connect: () => require("./seerr-local.cjs")(send),
   };
 }
-module.exports = { create, paired, hybrid };
+let current;
+function paired() {
+  const root = process.env.LOCALAPPDATA;
+  return (current ??= create(
+    root && path.join(root, "HomeControl", "JetsonApi"),
+  ));
+}
+function required() {
+  return (
+    paired() || {
+      configured: true,
+      request: async () => {
+        throw Error("A Jetson HTTPS-párosítása hiányzik.");
+      },
+    }
+  );
+}
+module.exports = { create, paired, required };

@@ -8,7 +8,7 @@ const { app, dialog, shell } = require("electron");
 const path = require("node:path");
 const files = require("./importer.cjs");
 const jellyfin = require("./jellyfin-client.cjs");
-const direct = require("./ssh-import.cjs")(jellyfin, files);
+const direct = require("./paired-import.cjs")(jellyfin, files);
 let selection,
   moving = false;
 const root = path.join(
@@ -30,10 +30,12 @@ async function library(win, action, p = {}, progress) {
       const { owner, allowed } = await jellyfin.request("importAccess");
       if (!owner || !allowed)
         return { error: "A Seerrhez kapcsolt Jellyfin-adminprofil szükséges." };
-      return await require("../ssh-transfers.cjs").request(
-        submit ? "media/acquisition/request" : "media/acquisition/status",
-        { id: p.id, season: p.season, owner, confirmed: submit },
-      );
+      return await require("../paired-api.cjs")
+        .required()
+        .request(
+          submit ? "media/acquisition/request" : "media/acquisition/status",
+          { id: p.id, season: p.season, owner, confirmed: submit },
+        );
     }
     if (action === "profile") {
       try {

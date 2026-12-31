@@ -25,7 +25,7 @@ test("Jetson ignores unexpected URLs and shows offline on malformed data", async
   assert.equal(r.server.remote, "");
 });
 
-test("Only a paired local desktop reads the SSH monitor", async () => {
+test("Only a paired local desktop reads the paired monitor", async () => {
   let calls = 0;
   const read = async () => {
     calls++;

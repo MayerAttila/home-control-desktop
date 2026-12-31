@@ -7,9 +7,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
     !test &&
     !api.configured &&
     require("../media/jellyfin-client.cjs").directImport();
-  const local = paired
-    ? require("../paired-api.cjs").hybrid(require("../ssh-transfers.cjs"))
-    : null;
+  const local = paired ? require("../paired-api.cjs").required() : null;
   const mediaBridge = require("../media-bridge.cjs")(local || api);
   const downloads = require("../downloads.cjs")(local || api);
   ipcMain.handle("downloads", (event, action, input) => {
@@ -21,7 +19,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
       throw Error("Invalid sender");
     if (test) return { offline: true };
     if (action === "media") return mediaBridge(input);
-    if (action === "seerr" && local) {
+    if (action === "seerr" && local?.connect) {
       return local
         .connect()
         .then((url) => require("electron").shell.openExternal(url))
@@ -32,7 +30,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
         }));
     }
     return downloads(action, input).then((result) =>
-      local ? { ...result, seerr: true } : result,
+      local?.connect ? { ...result, seerr: true } : result,
     );
   });
   const track = require("../media/import-status.cjs")(win, test);
