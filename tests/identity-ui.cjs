@@ -68,12 +68,12 @@ app
       await run("document.querySelectorAll('aside nav button').length"),
       0,
     );
-    await until("!!document.querySelector('form button:enabled')");
-    await run("document.querySelector('form button[type=button]').click()");
+    await until("!!document.querySelector('form button[type=submit]:enabled')");
+    await run("document.querySelector('#toggle-recovery').click()");
     await until(
       "!!document.querySelector('input[autocomplete=one-time-code]')",
     );
-    await run("document.querySelector('form button[type=button]').click()");
+    await run("document.querySelector('#toggle-recovery').click()");
     await until("document.body.innerText.includes('Emlékezz rám')");
     await run("document.querySelector('input[type=checkbox]').click()");
     await run(`const originalTimer=window.setTimeout;
@@ -83,10 +83,10 @@ app
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(field,"test-input");
       field.dispatchEvent(new Event("input",{bubbles:true}));
     }
-    document.querySelector("form button").click()`);
+    document.querySelector("form button[type=submit]").click()`);
     await submit();
     await until(
-      "document.body.innerText.includes('időtúllépés') && !!document.querySelector('form button:enabled')",
+      "document.body.innerText.includes('időtúllépés') && !!document.querySelector('form button[type=submit]:enabled')",
     );
     await run("window.setTimeout=originalTimer;void 0");
     await submit();
@@ -102,7 +102,7 @@ app
         `document.querySelector('[aria-label="Kijelentkezés a Home Controlból"]').click()`,
       );
     const loggedOut =
-      "!!document.querySelector('form button:enabled') && !document.querySelector('aside')";
+      "!!document.querySelector('form button[type=submit]:enabled') && !document.querySelector('aside')";
     await run("localStorage.room='private';void 0");
     await logout();
     await until(loggedOut);
