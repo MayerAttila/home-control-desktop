@@ -17,6 +17,7 @@ module.exports = function registerIpc(wc, url, menu, test) {
       (!write && user?.rights?.[page] === "read")
     );
   }
+  if (local) void require("../reset-server.cjs").start(local);
   const mediaBridge = require("../media-bridge.cjs")(local || api);
   const downloads = require("../downloads.cjs")(local || api);
   ipcMain.handle("downloads", (event, action, input) => {
@@ -64,6 +65,15 @@ module.exports = function registerIpc(wc, url, menu, test) {
       return { error: "Nincs jogosultság." };
     if (action === "web" && !(await access("library")))
       return { error: "Nincs jogosultság." };
+    if (
+      local &&
+      action === "identity" &&
+      payload?.op === "emailRecovery" &&
+      !(await require("../reset-server.cjs").start(local))
+    )
+      return {
+        error: "A helyreállítási oldal nem indítható. A 15371-es port foglalt.",
+      };
     return track(action, payload, (progress) =>
       test
         ? require("../../tests/library-fixture.cjs")(action, payload, progress)

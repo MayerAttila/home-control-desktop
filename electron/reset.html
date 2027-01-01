@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Új jelszó · Home Control</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+        background:
+          radial-gradient(ellipse at top, #103337, transparent 65%), #0b111b;
+        color: #f8fafc;
+        font:
+          15px/1.5 "Segoe UI",
+          sans-serif;
+      }
+      main {
+        width: min(420px, 92vw);
+        padding: 30px;
+        border: 1px solid #29394c;
+        border-radius: 24px;
+        background: #131d2b;
+        box-shadow: 0 24px 70px #0004;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 19px;
+        font-weight: 600;
+      }
+      svg {
+        background: #5eead4;
+        border-radius: 12px;
+        padding: 8px;
+      }
+      h1 {
+        font-size: 25px;
+        margin: 22px 0 6px;
+      }
+      p,
+      label {
+        color: #cbd5e1;
+      }
+      p {
+        margin: 6px 0 16px;
+        overflow-wrap: anywhere;
+      }
+      label {
+        display: block;
+        margin: 16px 0;
+      }
+      input[type="password"],
+      input[type="text"],
+      button {
+        display: block;
+        width: 100%;
+        margin-top: 7px;
+        padding: 13px;
+        border-radius: 12px;
+        border: 1px solid #44546b;
+        background: #0b1423;
+        color: white;
+        font: inherit;
+      }
+      input:focus {
+        outline: 2px solid #5eead4;
+      }
+      input[type="checkbox"] {
+        accent-color: #5eead4;
+      }
+      button {
+        background: #5eead4;
+        color: #071a20;
+        font-weight: 600;
+        border: 0;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      #notice {
+        color: #fcdba4;
+        margin-bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg
+          width="40"
+          height="40"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#071a20"
+          stroke-width="2"
+          stroke-linejoin="round"
+        >
+          <path d="M3 10 12 3 21 10V21H3Z M9 21V12H15V21" /></svg
+        >Home Control
+      </header>
+      <h1>Új jelszó megadása</h1>
+      <p id="account"></p>
+      <form hidden>
+        <label
+          >Új jelszó<input
+            id="first"
+            autocomplete="new-password"
+            type="password"
+            minlength="8"
+            maxlength="256"
+            placeholder="Legalább 8 karakter"
+            required
+        /></label>
+        <label
+          >Új jelszó újra<input
+            id="again"
+            autocomplete="new-password"
+            type="password"
+            minlength="8"
+            maxlength="256"
+            required
+        /></label>
+        <label><input id="show" type="checkbox" /> Jelszó mutatása</label>
+        <button>Új jelszó mentése</button>
+      </form>
+      <p id="notice" role="status"></p>
+    </main>
+    <script nonce="NONCE_VALUE">
+      const params = new URLSearchParams(location.hash.slice(1));
+      history.replaceState(null, "", "/reset");
+      const nameValue = params.get("name"),
+        code = params.get("code");
+      const form = document.querySelector("form"),
+        button = document.querySelector("button");
+      const el = (id) => document.getElementById(id);
+      const notice = el("notice"),
+        first = el("first"),
+        again = el("again");
+      if (!nameValue || !code)
+        notice.textContent = "Nyisd meg újra a levélben található hivatkozást.";
+      else {
+        el("account").textContent = "Felhasználó · " + nameValue;
+        form.hidden = false;
+        first.focus();
+      }
+      el("show").onchange = (e) => {
+        first.type = again.type = e.target.checked ? "text" : "password";
+      };
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (first.value !== again.value) {
+          notice.textContent = "A két jelszó eltér.";
+          again.focus();
+          return;
+        }
+        button.disabled = true;
+        notice.textContent = "Mentés…";
+        try {
+          const r = await fetch("/reset", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: nameValue,
+              code,
+              password: first.value,
+            }),
+            signal: AbortSignal.timeout(15000),
+          });
+          const data = await r.json();
+          if (!data.ok) {
+            notice.textContent =
+              data.error || "A hivatkozás lejárt. Kérj újat a Home Controlban.";
+            return;
+          }
+          form.reset();
+          form.hidden = true;
+          document.querySelector("h1").textContent = "Jelszó módosítva";
+          el("account").textContent =
+            "Lépj vissza a Home Controlba, és jelentkezz be az új jelszóval.";
+          notice.textContent = "";
+        } catch {
+          notice.textContent =
+            "Ellenőrizd, hogy a Home Control fut-e, majd próbáld újra.";
+        } finally {
+          button.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>
