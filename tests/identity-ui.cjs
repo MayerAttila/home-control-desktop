@@ -73,6 +73,16 @@ app
     await until(
       "!!document.querySelector('input[autocomplete=one-time-code]')",
     );
+    await run(`const username=document.querySelector('input[autocomplete=username]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(username,"viewer");
+      username.dispatchEvent(new Event("input",{bubbles:true}));void 0`);
+    await until(
+      "!!document.querySelector('form button[type=button]:enabled:not([aria-label]):not(#toggle-recovery)')",
+    );
+    await run(
+      "document.querySelector('form button[type=button]:enabled:not([aria-label]):not(#toggle-recovery)').click()",
+    );
+    await until("document.body.innerText.includes('levélszemét')");
     await run("document.querySelector('#toggle-recovery').click()");
     await until("document.body.innerText.includes('Emlékezz rám')");
     await run("document.querySelector('input[type=checkbox]').click()");
